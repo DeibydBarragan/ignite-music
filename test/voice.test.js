@@ -220,6 +220,34 @@ test('ttsFeedback: interpolates templates and formats messages', () => {
     assert.equal(customMsg, 'Poniendo el temazo Numb');
 });
 
+test('requester command accepts short and imperfect song phrases after the wake word', () => {
+    const { matchVoiceCommand } = require('../src/voice');
+    for (const text of ['ignite quién puso', 'ignite quién pidió esta canción', 'ignite quién pidió ta canción', 'ignite quién puso la', 'ignite por favor quién puso el tema']) {
+        assert.equal(matchVoiceCommand(text, { wakeWord: 'ignite' }).commandId, 'requester', text);
+    }
+    assert.equal(matchVoiceCommand('quién puso esta canción', { wakeWord: 'ignite' }).matched, false);
+    assert.equal(matchVoiceCommand('ignite quién puso la mesa', { wakeWord: 'ignite' }).matched, false);
+});
+
+test('requester command answers with the current song requester', async () => {
+    const { dispatchVoiceCommand } = require('../src/voice');
+    const guild = {
+        members: { cache: new Map([['speaker', { voice: {} }]]) },
+        channels: { cache: new Map() },
+    };
+    const manager = {
+        client: { guilds: { cache: new Map([['guild', guild]]) } },
+        getQueue: () => ({ songs: [{ metadata: { requesterUser: { id: 'listener', username: 'Ana' } } }] }),
+        translator: () => (key) => key,
+    };
+    const result = await dispatchVoiceCommand(manager, { guildId: 'guild', userId: 'speaker', text: 'ignite quién pidió ta canción' }, {
+        settings: { wake_word: 'ignite', tts_feedback_enabled: false },
+    });
+    assert.equal(result.executed, true);
+    assert.equal(result.commandId, 'requester');
+    assert.equal(result.ttsMessage, 'La puso Ana.');
+});
+
 test('ttsFeedback: sendTtsFeedback sends request to ignite-sound with userId header and body', async () => {
     const { sendTtsFeedback } = require('../src/voice');
     const originalFetch = globalThis.fetch;

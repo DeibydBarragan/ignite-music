@@ -7,6 +7,7 @@ const views = require('../ui/views');
 const history = require('./history');
 const panel = require('./panel');
 const presence = require('./presence');
+const { installPlaybackLeveling } = require('./playback-leveling');
 const log = require('../core/logger').createLogger('music');
 const { voiceReceiver, dispatchVoiceCommand } = require('../voice');
 
@@ -29,6 +30,39 @@ function resolveFfmpeg() {
  */
 function bindDisTubeEvents(manager) {
     const d = manager.distube;
+    // DisTube's normal FINISH_SONG path resolves related tracks, but its
+    // playback-error path stops an empty queue without consulting autoplay.
+    // Keep one related track ready so an extractor/stream timeout can recover
+    // without depending on an async lookup inside DisTube's synchronous error
+    // event handler.
+    const autoplayPrefetch = new Map();
+    const prefetchAutoplay = (queue, song = queue?.songs?.[0]) => {
+        if (!queue || !song) return;
+        autoplayPrefetch.delete(queue.id);
+        void (async () => {
+            const seen = new Set([
+                ...queue.songs.map((item) => String(item.id)),
+                ...(queue.previousSongs || []).map((item) => String(item.id)),
+                String(song.id),
+            ]);
+            const sources = [song, song.stream?.song].filter((source, index, all) => source && all.indexOf(source) === index);
+            let related = [];
+            for (const source of sources) {
+                if (typeof source.plugin?.getRelatedSongs !== 'function') continue;
+                try {
+                    related = await source.plugin.getRelatedSongs(source);
+                } catch (error) {
+                    log.debug(`[${queue.id}] Autoplay prefetch failed for ${song.name}: ${error.message}`);
+                }
+                related = (related || []).filter((candidate) => candidate?.id && !seen.has(String(candidate.id)));
+                if (related.length) break;
+            }
+            if (related.length && queue.autoplay && manager.getQueue(queue.id) === queue && !queue.stopped) {
+                autoplayPrefetch.set(queue.id, { currentId: String(song.id), candidate: related[0] });
+            }
+        })();
+    };
+    manager.prefetchAutoplay = (queue) => prefetchAutoplay(queue);
     voiceReceiver.setCommandHandler((payload) => dispatchVoiceCommand(manager, payload));
     voiceReceiver.setClient(manager.client);
     voiceReceiver.on('error', (err) => log.warn({ err }, 'Voice receiver error'));
@@ -78,6 +112,9 @@ function bindDisTubeEvents(manager) {
 
     d.on(DisTubeEvents.INIT_QUEUE, (queue) => {
         queue.volume = config.bot.defaultVolume;
+        if (config.bot.experimentalPlaybackLeveling && !installPlaybackLeveling(queue)) {
+            log.error(`[${queue.id}] Could not install experimental playback leveling`);
+        }
         presence.clearLeave(manager.state(queue.id));
         attachVoice(queue.id, queue.voice);
     });
@@ -97,6 +134,8 @@ function bindDisTubeEvents(manager) {
         manager.sendPanel(queue);
         panel.startRefresh(manager, queue);
         manager.prefetchNext(queue);
+        autoplayPrefetch.delete(queue.id);
+        if (queue.autoplay && song) prefetchAutoplay(queue, song);
         if (!manager.shuttingDown) manager.sessions.save(queue).catch((error) => log.warn(`Could not save session ${queue.id}: ${error.message}`));
         manager.publishSync(queue.id);
         history.recordPlay(queue.id, song).catch((err) => log.debug(`History record error: ${err.message}`));
@@ -163,6 +202,20 @@ function bindDisTubeEvents(manager) {
     });
 
     d.on(DisTubeEvents.ERROR, (error, queue, song) => {
+        // DisTube emits ERROR before deciding whether to stop an empty queue.
+        // Add a prefetched candidate synchronously so its own handler continues
+        // playback on the same voice queue instead of removing it.
+        const prefetched = queue && autoplayPrefetch.get(queue.id);
+        if (queue && song && prefetched?.currentId === String(song.id)
+            && queue.autoplay && !queue.stopped && queue.songs.length === 0) {
+            autoplayPrefetch.delete(queue.id);
+            try {
+                queue.addToQueue(prefetched.candidate);
+                log.info(`[${queue.id}] Recovered playback error with prefetched autoplay track "${prefetched.candidate.name}"`);
+            } catch (prefetchError) {
+                log.warn(`[${queue.id}] Could not enqueue prefetched autoplay track: ${prefetchError.message}`);
+            }
+        }
         // ffmpeg only reports "exited with code 1"; the relay knows what yt-dlp said.
         const played = song?.stream?.playFromSource ? song : song?.stream?.song;
         const cause = manager.relay.errorFor(played?.stream?.url);

@@ -201,8 +201,20 @@ class YtDlpBase {
     }
 
     async streamUrl(song) {
+        const guildId = guildIdOf(song);
+        const key = this.infoKey(guildId, song.url);
+        const proxy = ytdlp.proxyFor(guildId);
         const info = await this.streamInfo(song);
-        return relayStream(this.relay, { info, proxy: ytdlp.proxyFor(guildIdOf(song)) });
+        try {
+            return await relayStream(this.relay, { info, proxy });
+        } catch (error) {
+            // A prefetched media URL can expire or be rejected before yt-dlp
+            // produces its first byte. Do not keep replaying that cached URL.
+            this.infos.delete(key);
+            if (!/No audio received within|no audio within|source returned no audio/i.test(error.message)) throw error;
+            const fresh = await this.streamInfo(song);
+            return relayStream(this.relay, { info: fresh, proxy });
+        }
     }
 }
 

@@ -56,6 +56,7 @@ const DEFAULT_COMMAND_BINDINGS = Object.freeze({
     ],
     volume: ['volumen al', 'volumen a', 'volumen', 'sube el volumen a', 'baja el volumen a'],
     queue: ['cola', 'lista', 'fila', 'canciones'],
+    requester: ['quien puso', 'quien pidio'],
     hola_que_hace: [
         'hola que hace',
         'hola que haces',
@@ -288,6 +289,11 @@ function isAllowedNonArgQuery(query) {
     return ALLOWED_NON_ARG_SUFFIXES.has(normalized);
 }
 
+function isAllowedRequesterQuery(query) {
+    if (!query || query === 'por favor' || query === 'porfa') return true;
+    return /^(?:(?:esta|la|esa|ta|este|el|ese)(?: (?:cancion|tema|musica|pista))?|(?:cancion|tema|musica|pista))(?: (?:por favor|porfa))?$/.test(query);
+}
+
 function isPrepositionPara(phrase, query) {
     if (phrase !== 'para' || !query) return false;
     const firstWord = query.split(/\s+/)[0];
@@ -333,7 +339,7 @@ function matchCommandAtStart(text, phrases) {
             const requiresArg = COMMANDS_WITH_ARGUMENTS.has(commandId);
 
             // Reject commands that do NOT take arguments if followed by arbitrary sentences
-            if (!requiresArg && !isAllowedNonArgQuery(rawQuery)) {
+            if (!requiresArg && !(commandId === 'requester' ? isAllowedRequesterQuery(rawQuery) : isAllowedNonArgQuery(rawQuery))) {
                 continue;
             }
 

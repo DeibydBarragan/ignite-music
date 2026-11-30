@@ -47,7 +47,7 @@ class MusicManager {
             joinNewVoiceChannel: false,
             ffmpeg: {
                 path: resolveFfmpeg(),
-                args: { input: { reconnect: 1, reconnect_streamed: 1, reconnect_delay_max: 5 } },
+                args: { input: { reconnect: 1, reconnect_streamed: 1, reconnect_delay_max: 5, seekable: 0 } },
             },
         });
 

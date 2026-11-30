@@ -169,7 +169,13 @@ class StreamRelay {
                 resolve(relayUrl);
             };
 
-            const startTimer = setTimeout(() => settle(new Error(`No audio received within ${Math.round(timeoutMs / 1000)}s`)), timeoutMs);
+            const startTimer = setTimeout(() => {
+                const detail = ytdlp.cleanError(download.stderr);
+                const message = download.stderr.trim() ? `${detail} (no audio within ${Math.round(timeoutMs / 1000)}s)` : `No audio received within ${Math.round(timeoutMs / 1000)}s`;
+                const failure = Object.assign(new Error(message), { stderr: download.stderr });
+                this.errors.set(id, failure);
+                settle(failure);
+            }, timeoutMs);
             download.onFirstChunk(() => settle(null));
             download.done.then((error) => {
                 if (error) settle(error);
@@ -362,6 +368,7 @@ class StreamRelay {
             get size() { return totalSize; },
             get closed() { return closed; },
             get error() { return error; },
+            get stderr() { return stderr; },
         };
     }
 

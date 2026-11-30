@@ -13,6 +13,7 @@ const queueRoutes = require('./queue.routes');
 const discoveryRoutes = require('./discovery.routes');
 const voiceRoutes = require('./voice.routes');
 const devRoutes = require('./dev.routes');
+const clipRoutes = require('./clip.routes');
 
 function createRouter(client) {
     const router = express.Router();
@@ -27,6 +28,7 @@ function createRouter(client) {
     discoveryRoutes.register(router, context);
     voiceRoutes.register(router, context);
     devRoutes.register(router, context);
+    clipRoutes.register(router, context);
 
     return router;
 }

@@ -11,6 +11,7 @@ const { applyControl, setAutoplay } = require('../music/actions');
 const { matchVoiceCommand } = require('./matcher');
 const { sendTtsFeedback, resolveFeedbackMessage } = require('./tts-feedback');
 const { voiceSettingsStore } = require('./settings-store');
+const { resolveRequester, requesterName } = require('../core/user');
 
 /**
  * Executes a transcribed voice input against the MusicManager.
@@ -98,6 +99,7 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
         || (channelId ? guild.channels.cache.get(channelId) : null);
 
     let executionResult = null;
+    let feedbackParams = { query };
 
     try {
         switch (commandId) {
@@ -229,6 +231,26 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
                 break;
             }
 
+            case 'requester': {
+                const song = queue?.songs?.[0];
+                const user = resolveRequester(song);
+                let name = user?.bot ? null : song?.member?.user?.bot
+                    ? user?.globalName || user?.username || null
+                    : requesterName(song, user);
+                if (!name && song?.metadata?.requesterId) {
+                    const requestedBy = await guild.members.fetch(song.metadata.requesterId).catch(() => null);
+                    name = requestedBy?.displayName || requestedBy?.user?.globalName || requestedBy?.user?.username || null;
+                }
+                name = typeof name === 'string' ? name.replace(/[\r\n\t]/g, ' ').trim().slice(0, 80) : null;
+                const answer = !song ? 'No hay ninguna canción sonando.'
+                    : name ? `La puso ${name}.`
+                        : song.metadata?.autoplay || user?.bot ? 'La eligió la reproducción automática.'
+                            : 'No sé quién puso esta canción.';
+                feedbackParams = { query, requester: name || '', answer };
+                executionResult = { ok: true, requester: name, answer };
+                break;
+            }
+
             case 'hola_que_hace': {
                 executionResult = { ok: true, message: 'Hola que hace' };
                 break;
@@ -241,7 +263,7 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
         // 3. Trigger auditory TTS confirmation via ignite-sound (for non-play commands)
         let ttsMessage = null;
         if (commandId !== 'play' && commandId !== 'enqueue' && commandId !== 'play_next') {
-            ttsMessage = resolveFeedbackMessage(commandId, { query }, settings?.tts_templates);
+            ttsMessage = resolveFeedbackMessage(commandId, feedbackParams, settings?.tts_templates);
             const voiceChannelId = voiceChannel?.id || channelId;
             if (voiceChannelId) {
                 sendTtsFeedback({
@@ -249,9 +271,9 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
                     channelId: voiceChannelId,
                     userId,
                     commandId,
-                    params: { query },
+                    params: feedbackParams,
                 }, {
-                    enabled: commandId === 'hola_que_hace' ? true : settings?.tts_feedback_enabled,
+                    enabled: commandId === 'hola_que_hace' || commandId === 'requester' ? true : settings?.tts_feedback_enabled,
                     templates: settings?.tts_templates,
                     voice: ttsVoice,
                     rate: ttsRate,
