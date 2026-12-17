@@ -11,3 +11,6 @@ cookies.txt
 *.log
 *.bak
 .DS_Store
+
+
+dist/

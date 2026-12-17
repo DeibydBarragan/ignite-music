@@ -362,6 +362,7 @@ test('player controls share response bodies and ordered SSE snapshots with Rust'
     const music = {
         distube: { getQueue: () => queue },
         state: () => ({}),
+        sessions: { save: async () => {} },
         translator: () => (key, vars) => t('en', key, vars),
         publishSync: (guildId) => getSseHub().publish(guildId, 'player.sync', player.state(music, { guildId })),
     };

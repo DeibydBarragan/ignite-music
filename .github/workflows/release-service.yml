@@ -1,0 +1,58 @@
+name: Actualizaciones del servicio de Ignite
+on:
+  push:
+    tags: ['service-v*.*.*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm prune --omit=dev --ignore-scripts
+      - run: npm rebuild @discordjs/opus ffmpeg-static koffi
+      - run: node -e "require('@discordjs/opus'); require('koffi'); require('fs').accessSync(require('ffmpeg-static'))"
+      - name: Firmar servicio
+        env:
+          IGNITE_SIGNING_KEY: ${{ secrets.IGNITE_SIGNING_KEY }}
+        run: node scripts/release-service.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/service-*.json
+            dist/*.tar.gz
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Publicar solo cuando ambas plataformas estén listas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then args+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${args[@]}"
