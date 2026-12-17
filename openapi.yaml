@@ -7,6 +7,10 @@ info:
     Every endpoint except /health requires `Authorization: Bearer <API_SECRET>`.
     Errors follow RFC 7807 and include a stable `code` (kept next to the legacy
     `error` key the Next.js dashboard BFF still reads).
+    Artist and album endpoints are provided by the Node API. The profile
+    returns previews with canExpand flags. Resolve Presenting independently.
+    A paged request must reuse the same resource, query, filter and page size.
+    Malformed or incompatible cursors return 400, expired cursors return 410.
 servers:
   - url: http://localhost:3001
     description: Local shard API
@@ -51,7 +55,10 @@ paths:
   /api/v1/guilds/{guildId}/play:
     post:
       tags: [player]
-      summary: Queue a search query, URL or playlist
+      summary: Queue a search query, URL, playlist or YouTube Music album
+      description: |
+        Node resolves https://music.youtube.com/browse/MPRE… as an album.
+        Unavailable tracks are omitted. All playable tracks must fit in the queue.
       parameters:
         - $ref: '#/components/parameters/GuildId'
         - $ref: '#/components/parameters/UserId'
@@ -95,10 +102,16 @@ paths:
                           name: { type: [string, 'null'] }
                           count: { type: integer, minimum: 0 }
                           truncated: { type: boolean }
+                          omitted: { type: integer, minimum: 0, description: Unavailable album tracks }
                       - { type: 'null' }
         '400': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
         '500':
           description: The Rust voice driver failed to start playback.
           content:
@@ -382,18 +395,41 @@ paths:
   /api/v1/search:
     get:
       tags: [discovery]
-      summary: Search tracks
+      summary: Search tracks or playlists
+      description: |
+        Node supports paged=1. Supply 2-100 trimmed characters of non-URL text and
+        reuse the same query, type and limit for each cursor. The default limit
+        is 12 with paging and 6 otherwise. Omit the cursor for the first page.
+        A non-null nextCursor on a short or empty page allows manual continuation.
+        A null cursor ends the search, including a first-page-only yt-dlp fallback.
+        Legacy requests omit both paged and cursor and receive only query and results.
       parameters:
-        - name: query
+        - name: q
           in: query
-          required: true
-          schema: { type: string, minLength: 1 }
+          description: Required when paged=1.
+          schema: { type: string, maxLength: 500 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 15 }
+        - $ref: '#/components/parameters/SearchType'
+        - $ref: '#/components/parameters/Paged'
+        - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
-          description: Search results
+          description: Playlists for type=playlist, otherwise tracks.
           content:
             application/json:
-              schema: { type: array, items: { $ref: '#/components/schemas/Track' } }
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/LegacySongSearch'
+                  - $ref: '#/components/schemas/SongSearchPage'
+                  - $ref: '#/components/schemas/LegacyPlaylistSearch'
+                  - $ref: '#/components/schemas/PlaylistSearchPage'
+        '400': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
   /api/v1/search/suggest:
     get:
       tags: [discovery]
@@ -519,28 +555,37 @@ paths:
     get:
       tags: [discovery]
       summary: Search playlists
+      description: |
+        Node supports paged=1. Supply 2-100 trimmed characters of non-URL text and
+        reuse the same query, type and limit for each cursor. The default limit
+        is 12 with paging and 6 otherwise. Omit the cursor for the first page.
+        A non-null nextCursor on a short or empty page allows manual continuation.
+        A null cursor ends the search, including a first-page-only yt-dlp fallback.
+        Legacy requests omit both paged and cursor and receive only query and results.
       parameters:
         - name: q
           in: query
+          description: Required when paged=1.
           schema: { type: string, maxLength: 500 }
         - name: limit
           in: query
-          schema: { type: integer, minimum: 1, maximum: 15, default: 6 }
+          schema: { type: integer, minimum: 1, maximum: 15 }
+        - $ref: '#/components/parameters/Paged'
+        - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
-          description: Playlist search results
+          description: Playlist search results.
           content:
             application/json:
               schema:
-                type: object
-                required: [query, results]
-                properties:
-                  query: { type: string }
-                  results:
-                    type: array
-                    maxItems: 15
-                    items: { $ref: '#/components/schemas/PlaylistSearchResult' }
+                anyOf:
+                  - $ref: '#/components/schemas/LegacyPlaylistSearch'
+                  - $ref: '#/components/schemas/PlaylistSearchPage'
         '400': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
 
   /api/v1/guilds/{guildId}/voice:
     get:
@@ -693,6 +738,121 @@ paths:
               schema: { $ref: '#/components/schemas/DevMode' }
         '400': { $ref: '#/components/responses/Problem' }
 
+  /api/v1/search/artists:
+    get:
+      tags: [discovery]
+      summary: Search YouTube Music artists
+      parameters:
+        - $ref: '#/components/parameters/SearchText'
+        - $ref: '#/components/parameters/PageLimit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: ArtistSearchPage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtistSearchPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
+  /api/v1/artists/{artistId}:
+    get:
+      tags: [discovery]
+      summary: Get an artist and available previews, including Presenting if already resolved
+      parameters:
+        - $ref: '#/components/parameters/ArtistId'
+      responses:
+        '200':
+          description: ArtistProfile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtistProfile' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
+  /api/v1/artists/{artistId}/presenting:
+    get:
+      tags: [discovery]
+      summary: Resolve the editorial playlist or return null if no unique match is verified
+      parameters:
+        - $ref: '#/components/parameters/ArtistId'
+      responses:
+        '200':
+          description: Presenting
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Presenting' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
+  /api/v1/artists/{artistId}/songs:
+    get:
+      tags: [discovery]
+      summary: List artist songs using the provider link when available
+      parameters:
+        - $ref: '#/components/parameters/ArtistId'
+        - $ref: '#/components/parameters/PageLimit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: ArtistSongsPage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtistSongsPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
+  /api/v1/artists/{artistId}/albums:
+    get:
+      tags: [discovery]
+      summary: List albums or singles and EPs for one artist
+      parameters:
+        - $ref: '#/components/parameters/ArtistId'
+        - $ref: '#/components/parameters/AlbumKind'
+        - $ref: '#/components/parameters/PageLimit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: ArtistAlbumsPage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArtistAlbumsPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
+  /api/v1/albums/{albumId}:
+    get:
+      tags: [discovery]
+      summary: Read album tracks in order, including unavailable tracks
+      parameters:
+        - $ref: '#/components/parameters/AlbumId'
+        - $ref: '#/components/parameters/PageLimit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: AlbumPage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlbumPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -700,6 +860,44 @@ components:
       scheme: bearer
       description: API_SECRET from .env (minimum 32 characters)
   parameters:
+    SearchText:
+      name: q
+      in: query
+      required: true
+      description: Trimmed search text, excluding HTTP and HTTPS URLs.
+      schema: { type: string, minLength: 2, maxLength: 100 }
+    SearchType:
+      name: type
+      in: query
+      schema: { type: string, enum: [video, playlist], default: video }
+    Paged:
+      name: paged
+      in: query
+      description: Opt in to Node pagination. Required whenever cursor is supplied.
+      schema: { type: string, const: '1' }
+    PageLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 15, default: 12 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque server-issued handle. Omit for the first page. Expires after 15 minutes of inactivity or cache eviction.
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{22,64}$' }
+    ArtistId:
+      name: artistId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ArtistId' }
+    AlbumId:
+      name: albumId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/AlbumId' }
+    AlbumKind:
+      name: kind
+      in: query
+      schema: { type: string, enum: [album, single_ep], default: album }
     GuildId:
       name: guildId
       in: path
@@ -718,6 +916,137 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    NextCursor:
+      description: Null only when no more results are available.
+      type: [string, 'null']
+      pattern: '^[A-Za-z0-9_-]{22,64}$'
+    ArtistId: { type: string, pattern: '^UC[A-Za-z0-9_-]{22}$' }
+    AlbumId: { type: string, pattern: '^MPRE[A-Za-z0-9_-]{4,124}$' }
+    Artist:
+      type: object
+      required: [artistId, name]
+      properties:
+        artistId: { $ref: '#/components/schemas/ArtistId' }
+        name: { type: string, minLength: 1 }
+        image: { type: string, format: uri }
+        subtitle: { type: string }
+    DiscoverySong:
+      type: object
+      required: [id, title, artist, albumArt, duration, source, url]
+      properties:
+        id: { type: string, minLength: 1 }
+        title: { type: string, minLength: 1 }
+        artist: { type: string, minLength: 1 }
+        artists: { type: array, items: { $ref: '#/components/schemas/Artist' } }
+        albumArt: { type: string, minLength: 1 }
+        duration: { type: number, minimum: 0 }
+        source: { type: string, enum: [youtube, spotify] }
+        url: { type: string, minLength: 1 }
+    Release:
+      type: object
+      required: [albumId, title, kind, artists]
+      properties:
+        albumId: { $ref: '#/components/schemas/AlbumId' }
+        title: { type: string, minLength: 1 }
+        kind: { type: string, enum: [album, single_ep] }
+        artists: { type: array, items: { $ref: '#/components/schemas/Artist' } }
+        cover: { type: string, format: uri }
+        year: { type: integer, minimum: 1000, maximum: 9999 }
+    AlbumTrack:
+      type: object
+      required: [disc, position, title, artists, song]
+      properties:
+        disc: { type: integer, minimum: 1 }
+        position: { type: integer, minimum: 1 }
+        title: { type: string, minLength: 1 }
+        artists: { type: array, items: { $ref: '#/components/schemas/Artist' } }
+        song:
+          description: Null for an unavailable track. Preserve its position.
+          anyOf:
+            - $ref: '#/components/schemas/DiscoverySong'
+            - { type: 'null' }
+    Presenting:
+      description: A verified playlist, or null for a confirmed absence.
+      anyOf:
+        - $ref: '#/components/schemas/PlaylistSearchResult'
+        - { type: 'null' }
+    ArtistProfile:
+      type: object
+      required: [artist]
+      properties:
+        artist: { $ref: '#/components/schemas/Artist' }
+        description: { type: string }
+        presenting:
+          description: Absent while unresolved. Fetch the separate presenting resource.
+          $ref: '#/components/schemas/Presenting'
+        songs:
+          type: object
+          required: [results, canExpand]
+          properties:
+            results: { type: array, items: { $ref: '#/components/schemas/DiscoverySong' } }
+            canExpand: { type: boolean }
+        albums: { $ref: '#/components/schemas/ReleasePreview' }
+        singles: { $ref: '#/components/schemas/ReleasePreview' }
+    ReleasePreview:
+      type: object
+      required: [results, canExpand]
+      properties:
+        results: { type: array, items: { $ref: '#/components/schemas/Release' } }
+        canExpand: { type: boolean }
+    LegacySongSearch:
+      type: object
+      required: [query, results]
+      additionalProperties: false
+      properties:
+        query: { type: string }
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/DiscoverySong' } }
+    LegacyPlaylistSearch:
+      type: object
+      required: [query, results]
+      additionalProperties: false
+      properties:
+        query: { type: string }
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/PlaylistSearchResult' } }
+    SongSearchPage:
+      type: object
+      required: [query, results, nextCursor]
+      properties:
+        query: { type: string }
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/DiscoverySong' } }
+        nextCursor: { $ref: '#/components/schemas/NextCursor' }
+    PlaylistSearchPage:
+      type: object
+      required: [query, results, nextCursor]
+      properties:
+        query: { type: string }
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/PlaylistSearchResult' } }
+        nextCursor: { $ref: '#/components/schemas/NextCursor' }
+    ArtistSearchPage:
+      type: object
+      required: [query, results, nextCursor]
+      properties:
+        query: { type: string }
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/Artist' } }
+        nextCursor: { $ref: '#/components/schemas/NextCursor' }
+    ArtistSongsPage:
+      type: object
+      required: [results, nextCursor]
+      properties:
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/DiscoverySong' } }
+        nextCursor: { $ref: '#/components/schemas/NextCursor' }
+    ArtistAlbumsPage:
+      type: object
+      required: [results, nextCursor]
+      properties:
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/Release' } }
+        nextCursor: { $ref: '#/components/schemas/NextCursor' }
+    AlbumPage:
+      type: object
+      required: [album, results, nextCursor]
+      properties:
+        album: { $ref: '#/components/schemas/Release' }
+        results: { type: array, maxItems: 15, items: { $ref: '#/components/schemas/AlbumTrack' } }
+        nextCursor: { $ref: '#/components/schemas/NextCursor' }
     Problem:
       type: object
       required: [type, title, status, code]

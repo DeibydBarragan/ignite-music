@@ -1,0 +1,214 @@
+{
+  "first": {
+    "query": "Luna de prueba",
+    "results": [
+      {
+        "id": "video000001",
+        "title": "Azul",
+        "artist": "Luna de prueba",
+        "artists": [
+          {
+            "artistId": "UCabcdefghijklmnopqrstuv",
+            "name": "Luna de prueba"
+          }
+        ],
+        "albumArt": "https://example.org/azul.jpg",
+        "duration": 185,
+        "source": "youtube",
+        "url": "https://www.youtube.com/watch?v=video000001"
+      }
+    ],
+    "nextCursor": "Abcdefghijklmnopqr_-01"
+  },
+  "continuation": {
+    "query": "Luna de prueba",
+    "results": [
+      {
+        "id": "video000002",
+        "title": "Rojo",
+        "artist": "Luna de prueba",
+        "artists": [
+          {
+            "artistId": "UCabcdefghijklmnopqrstuv",
+            "name": "Luna de prueba"
+          }
+        ],
+        "albumArt": "https://example.org/azul.jpg",
+        "duration": 185,
+        "source": "youtube",
+        "url": "https://www.youtube.com/watch?v=video000002"
+      }
+    ],
+    "nextCursor": null
+  },
+  "end": {
+    "query": "Luna de prueba",
+    "results": [],
+    "nextCursor": null
+  },
+  "playlists": {
+    "query": "Luna de prueba",
+    "results": [
+      {
+        "id": "RDCLdemo001",
+        "title": "Presentando a Luna de prueba",
+        "name": "Presentando a Luna de prueba",
+        "thumbnail": "https://example.org/azul.jpg",
+        "cover": "https://example.org/azul.jpg",
+        "author": "YouTube Music",
+        "uploader": "YouTube Music",
+        "url": "https://www.youtube.com/playlist?list=RDCLdemo001",
+        "trackCount": 40,
+        "source": "youtube"
+      }
+    ],
+    "nextCursor": null
+  },
+  "artists": {
+    "query": "Luna de prueba",
+    "results": [
+      {
+        "artistId": "UCabcdefghijklmnopqrstuv",
+        "name": "Luna de prueba"
+      }
+    ],
+    "nextCursor": null
+  },
+  "profile": {
+    "artist": {
+      "artistId": "UCabcdefghijklmnopqrstuv",
+      "name": "Luna de prueba"
+    },
+    "songs": {
+      "results": [
+        {
+          "id": "video000001",
+          "title": "Azul",
+          "artist": "Luna de prueba",
+          "artists": [
+            {
+              "artistId": "UCabcdefghijklmnopqrstuv",
+              "name": "Luna de prueba"
+            }
+          ],
+          "albumArt": "https://example.org/azul.jpg",
+          "duration": 185,
+          "source": "youtube",
+          "url": "https://www.youtube.com/watch?v=video000001"
+        }
+      ],
+      "canExpand": true
+    },
+    "albums": {
+      "results": [
+        {
+          "albumId": "MPREdemo0001",
+          "title": "Órbita",
+          "kind": "album",
+          "artists": [
+            {
+              "artistId": "UCabcdefghijklmnopqrstuv",
+              "name": "Luna de prueba"
+            }
+          ],
+          "year": 2026
+        }
+      ],
+      "canExpand": false
+    }
+  },
+  "songs": {
+    "results": [
+      {
+        "id": "video000001",
+        "title": "Azul",
+        "artist": "Luna de prueba",
+        "artists": [
+          {
+            "artistId": "UCabcdefghijklmnopqrstuv",
+            "name": "Luna de prueba"
+          }
+        ],
+        "albumArt": "https://example.org/azul.jpg",
+        "duration": 185,
+        "source": "youtube",
+        "url": "https://www.youtube.com/watch?v=video000001"
+      }
+    ],
+    "nextCursor": null
+  },
+  "albums": {
+    "results": [
+      {
+        "albumId": "MPREdemo0001",
+        "title": "Órbita",
+        "kind": "album",
+        "artists": [
+          {
+            "artistId": "UCabcdefghijklmnopqrstuv",
+            "name": "Luna de prueba"
+          }
+        ],
+        "year": 2026
+      }
+    ],
+    "nextCursor": null
+  },
+  "album": {
+    "album": {
+      "albumId": "MPREdemo0001",
+      "title": "Órbita",
+      "kind": "album",
+      "artists": [
+        {
+          "artistId": "UCabcdefghijklmnopqrstuv",
+          "name": "Luna de prueba"
+        }
+      ],
+      "year": 2026
+    },
+    "results": [
+      {
+        "disc": 1,
+        "position": 1,
+        "title": "Azul",
+        "artists": [
+          {
+            "artistId": "UCabcdefghijklmnopqrstuv",
+            "name": "Luna de prueba"
+          }
+        ],
+        "song": {
+          "id": "video000001",
+          "title": "Azul",
+          "artist": "Luna de prueba",
+          "artists": [
+            {
+              "artistId": "UCabcdefghijklmnopqrstuv",
+              "name": "Luna de prueba"
+            }
+          ],
+          "albumArt": "https://example.org/azul.jpg",
+          "duration": 185,
+          "source": "youtube",
+          "url": "https://www.youtube.com/watch?v=video000001"
+        }
+      },
+      {
+        "disc": 1,
+        "position": 2,
+        "title": "Gris",
+        "artists": [],
+        "song": null
+      }
+    ],
+    "nextCursor": null
+  },
+  "expired": {
+    "status": 410,
+    "code": "CURSOR_EXPIRED",
+    "title": "Gone",
+    "detail": "Cursor expired",
+    "type": "https://example.org/errors/cursor-expired"
+  }
+}

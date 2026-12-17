@@ -9,15 +9,14 @@
 const logger = require('../../../core/logger');
 const { TTLCache } = require('../../../core/cache');
 const { unsupportedUrlReason } = require('../../../core/youtube-guards');
-const { searchVideosDirect, searchPlaylistsDirect } = require('../../../music/innertube');
-const { ApiError, serializeTrack, serializePlaylist } = require('../../contracts');
+const { search, searchPlaylists } = require('./search');
+const { createPagedSearch } = require('./search-pages');
+const { createCatalog } = require('./catalog');
+const { ApiError, serializeTrack } = require('../../contracts');
 const { isDevUser } = require('../../../core/dev-mode');
 
 const log = logger.createLogger('api-ops');
 
-// Same payload as the legacy /search route: 15 minutes per query+limit.
-const searchVideosCache = new TTLCache({ ttlMs: 15 * 60_000, maxSize: 500 });
-const searchPlaylistsCache = new TTLCache({ ttlMs: 15 * 60_000, maxSize: 500 });
 // Cache contextual radio recommendations per guild:song for 20 minutes.
 const radioRecommendationsCache = new TTLCache({ ttlMs: 20 * 60_000, maxSize: 500 });
 
@@ -32,58 +31,6 @@ async function suggest(music, { q = '' }) {
     } catch (error) {
         log.warn(`Suggest error: ${error.message}`);
         return { query, suggestions: [] };
-    }
-}
-
-async function search(music, { q = '', limit = 6 }) {
-    const query = String(q).trim();
-    const capped = Math.min(Math.max(Number(limit) || 6, 1), 15);
-    if (query.length < 2 || query.length > 100 || /^https?:\/\//i.test(query)) {
-        return { query, results: [] };
-    }
-    const cacheKey = `${capped}|${query.toLowerCase()}`;
-    try {
-        const results = await searchVideosCache.wrap(cacheKey, async () => {
-            try {
-                const direct = await searchVideosDirect(query, capped);
-                if (direct && direct.length > 0) return direct;
-            } catch (innertubeError) {
-                log.debug(`Direct Innertube search failed, falling back to yt-dlp: ${innertubeError.message}`);
-            }
-            const searchResults = await music.youtube.search(query, capped);
-            return searchResults.map((song) => serializeTrack(song)).filter(Boolean);
-        });
-        return { query, results };
-    } catch (error) {
-        log.warn(`Search error: ${error.message}`);
-        return { query, results: [] };
-    }
-}
-async function searchPlaylists(music, { q = '', limit = 6 }) {
-    const query = String(q).trim();
-    const capped = Math.min(Math.max(Number(limit) || 6, 1), 15);
-    if (query.length < 2 || query.length > 100 || /^https?:\/\//i.test(query)) {
-        return { query, results: [] };
-    }
-    const cacheKey = `${capped}|${query.toLowerCase()}`;
-    try {
-        const results = await searchPlaylistsCache.wrap(cacheKey, async () => {
-            try {
-                const direct = await searchPlaylistsDirect(query, capped);
-                if (direct && direct.length > 0) return direct.map((pl) => serializePlaylist(pl)).filter(Boolean);
-            } catch (innertubeError) {
-                log.debug(`Direct Innertube playlist search failed, falling back to yt-dlp: ${innertubeError.message}`);
-            }
-            if (typeof music.youtube?.searchPlaylists === 'function') {
-                const searchResults = await music.youtube.searchPlaylists(query, capped);
-                return searchResults.map((pl) => serializePlaylist(pl)).filter(Boolean);
-            }
-            return [];
-        });
-        return { query, results };
-    } catch (error) {
-        log.warn(`Search playlists error: ${error.message}`);
-        return { query, results: [] };
     }
 }
 
@@ -240,6 +187,8 @@ async function resolvePlaylist(music, { guildId, url }) {
 function register(apiOps) {
     apiOps.register('discovery.suggest', suggest);
     apiOps.register('discovery.search', search);
+    apiOps.register('discovery.searchPage', createPagedSearch());
+    apiOps.register('discovery.catalog', createCatalog());
     apiOps.register('discovery.searchPlaylists', searchPlaylists);
     apiOps.register('discovery.recommendations', recommendations);
     apiOps.register('discovery.topSongs', topSongs);

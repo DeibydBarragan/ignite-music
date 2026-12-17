@@ -35,8 +35,16 @@ function requesterUserOf(member) {
  * Resolve a query/URL and add it to the queue. Joining the voice channel and resolving the
  * song run in parallel, so the first song starts as early as possible.
  */
-async function play(manager, { voiceChannel, textChannel, member, query, position = 0, onQueued = null, skip = false, devMode = false }) {
+async function play(manager, { voiceChannel, textChannel, member, query, position = 0, onQueued = null, skip = false,
+    devMode = false, albumPlaylist = null }) {
     const guildId = voiceChannel.guild.id;
+    const checkAlbumCapacity = capacity => {
+        if (albumPlaylist && albumPlaylist.songs.length > capacity) {
+            const { ApiError } = require('../api/contracts');
+            throw new ApiError(409, 'QUEUE_FULL', 'No hay espacio para el álbum completo en la cola.');
+        }
+    };
+    if (albumPlaylist) checkAlbumCapacity(remaining(manager, guildId));
     manager.state(guildId).disconnectReason = null;
 
     assertSupportedUrl(query);
@@ -55,7 +63,7 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
 
     let resolved;
     try {
-        resolved = await manager.distube.handler.resolve(query, { member, metadata });
+        resolved = albumPlaylist || await manager.distube.handler.resolve(query, { member, metadata });
     } catch (error) {
         if (joining && !(await joining) && !manager.getQueue(guildId)) presence.scheduleLeave(manager, guildId);
         throw error;
@@ -93,6 +101,7 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
     // must not both create a queue (DisTube registers a new queue only after joining).
     return manager.withPlayLock(guildId, async () => {
         const capacity = remaining(manager, guildId);
+        checkAlbumCapacity(capacity);
         if (capacity <= 0) throw queueFull();
         let truncated = false;
         if (resolved instanceof Playlist && resolved.songs.length > capacity) {
@@ -128,7 +137,7 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
         });
         const current = manager.getQueue(guildId);
         if (current && !current.textChannel && textChannel) current.textChannel = textChannel;
-        if (skip && current && current.songs.length > 1) {
+        if (skip && !started && current && current.songs.length > 1) {
             try {
                 await current.skip();
             } catch (e) {

@@ -6,8 +6,9 @@
  * guild-scoped operations go through the ShardProxy.
  */
 
-const { sendOpResult, sendProblem } = require('../contracts');
-const { snowflakeParams, validateQuery, schemas, inspectTarget } = require('../middleware/validate');
+const { query: pageParams, params } = require('../middleware/discovery-params');
+const { ApiError, sendError, sendOpResult, sendProblem } = require('../contracts');
+const { snowflakeParams, validateQuery, validateParams, schemas, inspectTarget } = require('../middleware/validate');
 
 function register(router, { client, proxy }) {
     router.get('/guilds', async (req, res) => {
@@ -34,29 +35,56 @@ function register(router, { client, proxy }) {
         }
     });
 
-    router.get('/search/playlists', validateQuery(schemas.query.search), async (req, res) => {
-        const q = req.validated.query.q || '';
-        const limit = req.validated.query.limit || 6;
-        try {
-            const data = await client.music.apiOps.run('discovery.searchPlaylists', { q, limit });
-            return res.json(data);
-        } catch {
-            return res.json({ query: q, results: [] });
-        }
-    });
+    function searchRoute(playlists) {
+        const legacy = validateQuery(schemas.query.search);
+        const paged = validateQuery(playlists ? pageParams.playlists : pageParams.search);
+        const validate = (req, res, next) => {
+            const query = req.query;
+            const optedIn = query.paged !== undefined || query.cursor !== undefined;
+            return (optedIn ? paged : legacy)(req, res, next);
+        };
+        return [validate, async (req, res) => {
+            const { q = '', limit = 6, type = 'video', paged, cursor } = req.validated.query;
+            const kind = playlists ? 'playlist' : type;
+            if (paged) {
+                try {
+                    const page = await client.music.apiOps.run('discovery.searchPage', { q, limit, type: kind, cursor });
+                    return res.json(page);
+                } catch (error) {
+                    if (error instanceof ApiError) return sendError(res, error);
+                    return sendProblem(res, 500, 'INTERNAL_ERROR', 'Search failed.');
+                }
+            }
+            try {
+                const op = kind === 'playlist' ? 'discovery.searchPlaylists' : 'discovery.search';
+                return res.json(await client.music.apiOps.run(op, { q, limit }));
+            } catch {
+                return res.json({ query: q, results: [] });
+            }
+        }];
+    }
 
-    router.get('/search', validateQuery(schemas.query.search), async (req, res) => {
-        const q = req.validated.query.q || '';
-        const limit = req.validated.query.limit || 6;
-        const type = req.validated.query.type;
-        try {
-            const op = type === 'playlist' ? 'discovery.searchPlaylists' : 'discovery.search';
-            const data = await client.music.apiOps.run(op, { q, limit });
-            return res.json(data);
-        } catch {
-            return res.json({ query: q, results: [] });
-        }
-    });
+    router.get('/search/playlists', ...searchRoute(true));
+    router.get('/search', ...searchRoute(false));
+
+    function catalog(action) {
+        return async (req, res) => {
+            try {
+                const input = { action, ...req.validated.params, ...req.validated.query };
+                return res.json(await client.music.apiOps.run('discovery.catalog', input));
+            } catch (error) {
+                if (error instanceof ApiError) return sendError(res, error);
+                return sendProblem(res, 500, 'INTERNAL_ERROR', 'Catalog request failed.');
+            }
+        };
+    }
+    const artist = validateParams(params.artist);
+    router.get('/search/artists', validateQuery(pageParams.artists), catalog('artists'));
+    router.get('/artists/:artistId', artist, validateQuery(pageParams.empty), catalog('profile'));
+    router.get('/artists/:artistId/presenting', artist, validateQuery(pageParams.empty), catalog('presenting'));
+    router.get('/artists/:artistId/songs', artist, validateQuery(pageParams.page), catalog('songs'));
+    router.get('/artists/:artistId/albums', artist, validateQuery(pageParams.albums), catalog('releases'));
+    router.get('/albums/:albumId', validateParams(params.album), validateQuery(pageParams.page), catalog('album'));
 
     router.get('/guilds/:guildId/voice-status', snowflakeParams(), validateQuery(schemas.query.voiceStatus), async (req, res) => {
         const { guildId } = req.params;

@@ -24,7 +24,7 @@ function operationsInOpenApi(source) {
     return operations;
 }
 
-test('OpenAPI covers every method and path registered by the Node API', () => {
+test('OpenAPI covers the shared routes and the Node catalog', () => {
     const documented = operationsInOpenApi(read('openapi.yaml'));
     const expected = [
         'GET /api/v1/health',
@@ -42,8 +42,8 @@ test('OpenAPI covers every method and path registered by the Node API', () => {
         'GET /api/v1/guilds',
         'GET /api/v1/soundboard/clips/youtube/metadata',
         'GET /api/v1/soundboard/clips/youtube/waveform',
-        'POST /api/v1/soundboard/clips/youtube/preview',
         'POST /api/v1/soundboard/clips/youtube/prepare',
+        'POST /api/v1/soundboard/clips/youtube/preview',
         'GET /api/v1/search',
         'GET /api/v1/search/suggest',
         'GET /api/v1/guilds/{guildId}/top-songs',
@@ -52,6 +52,12 @@ test('OpenAPI covers every method and path registered by the Node API', () => {
         'GET /api/v1/guilds/{guildId}/recommendations',
         'GET /api/v1/guilds/{guildId}/playlist/resolve',
         'GET /api/v1/search/playlists',
+        'GET /api/v1/search/artists',
+        'GET /api/v1/artists/{artistId}',
+        'GET /api/v1/artists/{artistId}/presenting',
+        'GET /api/v1/artists/{artistId}/songs',
+        'GET /api/v1/artists/{artistId}/albums',
+        'GET /api/v1/albums/{albumId}',
         'GET /api/v1/guilds/{guildId}/voice',
         'PUT /api/v1/guilds/{guildId}/voice',
         'POST /api/v1/guilds/{guildId}/voice/reset',
@@ -62,7 +68,7 @@ test('OpenAPI covers every method and path registered by the Node API', () => {
         'GET /api/v1/user/dev-mode',
         'POST /api/v1/user/dev-mode',
     ];
-    assert.equal(expected.length, 34);
+    assert.equal(expected.length, 40);
     assert.deepEqual([...documented].sort(), [...expected].sort());
 
     const typescriptRouter = read('test/api.test.js');

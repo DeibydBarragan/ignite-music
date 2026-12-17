@@ -14,7 +14,7 @@ const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const config = require('../config');
 const { createRouter } = require('./v1/router');
-const { sendError } = require('./contracts');
+const { sendError, sendProblem } = require('./contracts');
 const { getSseHub } = require('./sse');
 const logger = require('../core/logger');
 
@@ -62,6 +62,13 @@ function startApiServer(client) {
         standardHeaders: true,
         legacyHeaders: false,
         validate: { xForwardedForHeader: false },
+        handler(req, res, _next, options) {
+            const catalog = /^\/api\/(?:v1\/)?(?:search\/artists\/?$|(?:artists|albums)\/)/.test(req.path);
+            if (catalog || (req.query.paged === '1' && /^\/api\/(?:v1\/)?search(?:\/playlists)?\/?$/.test(req.path))) {
+                return sendProblem(res, 429, 'RATE_LIMITED', 'Too many search requests.');
+            }
+            return res.status(options.statusCode).send(options.message);
+        },
     }));
 
     // ─── Health / Ping (public, minimal: no tag or guild counts) ──────
@@ -79,7 +86,7 @@ function startApiServer(client) {
     // rejected async handlers here automatically).
     app.use((error, req, res, next) => {
         if (res.headersSent) return next(error);
-        log.error(`Unhandled API error (${req.method} ${req.originalUrl}) [req ${req.id}]: ${error.message}`);
+        log.error(`Unhandled API error (${req.method} ${req.path}) [req ${req.id}]: ${error.message}`);
         return sendError(res, error);
     });
 

@@ -149,30 +149,31 @@ class YouTubePlugin extends ExtractorPlugin {
     /**
      * Several results for /search (metadata only, ultra-fast direct Innertube with yt-dlp fallback).
      */
-    async search(query, limit = 5, guildId = null) {
-        const direct = await this.directEntries(
+    async search(query, limit = 5, guildId = null, fallback = null) {
+        const direct = !fallback && await this.directEntries(
             () => this.direct.search(query, limit, { timeoutMs: INNERTUBE_TIMEOUT_MS }),
             (entry) => entry?.id && entry.url,
             `search for "${query}"`
         );
         if (direct) return direct.map(directSongInfo);
 
-        const result = await this.run(`ytsearch${limit}:${query}`, ['--flat-playlist'], { proxy: ytdlp.proxyFor(guildId) });
+        const result = await this.run(`ytsearch${limit}:${query}`, ['--flat-playlist'], { proxy: ytdlp.proxyFor(guildId), ...fallback });
         return (result?.entries || []).filter((entry) => entry?.id && VIDEO_ID.test(entry.id)).map(youtubeInfo);
     }
 
     /**
      * Search public playlists on YouTube with Innertube-first flow and yt-dlp fallback.
      */
-    async searchPlaylists(query, limit = 6, guildId = null) {
-        const direct = await this.directEntries(
+    async searchPlaylists(query, limit = 6, guildId = null, fallback = null) {
+        const direct = !fallback && await this.directEntries(
             () => this.direct.playlists(query, limit, { timeoutMs: INNERTUBE_TIMEOUT_MS }),
             (entry) => entry?.id && entry.url,
             `playlist search for "${query}"`
         );
         if (direct) return direct;
 
-        const result = await this.run(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIQAw%253D%253D`, ['--flat-playlist'], { proxy: ytdlp.proxyFor(guildId) });
+        const args = fallback ? ['--flat-playlist', '--playlist-end', String(limit)] : ['--flat-playlist'];
+        const result = await this.run(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIQAw%253D%253D`, args, { proxy: ytdlp.proxyFor(guildId), ...fallback });
         return (result?.entries || []).filter((entry) => entry?.id).slice(0, limit).map((entry) => ({
             id: entry.id,
             title: entry.title || 'Unknown Playlist',

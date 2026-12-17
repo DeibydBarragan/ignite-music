@@ -1,0 +1,230 @@
+{
+  "search": {
+    "contents": {
+      "twoColumnSearchResultsRenderer": {
+        "primaryContents": {
+          "sectionListRenderer": {
+            "contents": [
+              {
+                "itemSectionRenderer": {
+                  "contents": [
+                    {
+                      "videoRenderer": {
+                        "videoId": "video000001",
+                        "title": {
+                          "runs": [
+                            {
+                              "text": "Azul"
+                            }
+                          ]
+                        },
+                        "ownerText": {
+                          "runs": [
+                            {
+                              "text": "Luna de prueba"
+                            }
+                          ]
+                        },
+                        "lengthText": {
+                          "simpleText": "3:05"
+                        }
+                      }
+                    },
+                    {
+                      "lockupViewModel": {
+                        "contentId": "RDCLdemo001",
+                        "contentType": "LOCKUP_CONTENT_TYPE_PLAYLIST",
+                        "metadata": {
+                          "lockupMetadataViewModel": {
+                            "title": {
+                              "content": "Presentando a Luna de prueba"
+                            },
+                            "metadata": {
+                              "contentMetadataViewModel": {
+                                "metadataRows": [
+                                  {
+                                    "metadataParts": [
+                                      {
+                                        "text": {
+                                          "content": "YouTube Music"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "lockupViewModel": {
+                        "contentId": "PLcourse_demo",
+                        "contentType": "LOCKUP_CONTENT_TYPE_COURSE"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "continuationItemRenderer": {
+                  "continuationEndpoint": {
+                    "continuationCommand": {
+                      "token": "synthetic-next"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "continuation": {
+    "onResponseReceivedCommands": [
+      {
+        "appendContinuationItemsAction": {
+          "continuationItems": [
+            {
+              "itemSectionRenderer": {
+                "contents": [
+                  {
+                    "videoRenderer": {
+                      "videoId": "video000001",
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Azul"
+                          }
+                        ]
+                      },
+                      "ownerText": {
+                        "runs": [
+                          {
+                            "text": "Luna de prueba"
+                          }
+                        ]
+                      },
+                      "lengthText": {
+                        "simpleText": "3:05"
+                      }
+                    }
+                  },
+                  {
+                    "playlistRenderer": {
+                      "playlistId": "PLdemo002",
+                      "title": {
+                        "simpleText": "Otra lista"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "artist": {
+    "musicTwoRowItemRenderer": {
+      "title": {
+        "runs": [
+          {
+            "text": "Luna de prueba",
+            "navigationEndpoint": {
+              "browseEndpoint": {
+                "browseId": "UCabcdefghijklmnopqrstuv",
+                "browseEndpointContextSupportedConfigs": {
+                  "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "navigationEndpoint": {
+        "browseEndpoint": {
+          "browseId": "UCabcdefghijklmnopqrstuv",
+          "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+              "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+          }
+        }
+      }
+    }
+  },
+  "release": {
+    "musicTwoRowItemRenderer": {
+      "title": {
+        "runs": [
+          {
+            "text": "Órbita"
+          }
+        ]
+      },
+      "navigationEndpoint": {
+        "browseEndpoint": {
+          "browseId": "MPREdemo0001",
+          "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+              "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+            }
+          }
+        }
+      }
+    }
+  },
+  "credits": {
+    "musicPlaylistShelfRenderer": {
+      "contents": [
+        {
+          "musicResponsiveListItemRenderer": {
+            "playlistItemData": {
+              "videoId": "video000001"
+            },
+            "flexColumns": [
+              {
+                "musicResponsiveListItemFlexColumnRenderer": {
+                  "text": {
+                    "runs": [
+                      {
+                        "text": "Azul"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "musicResponsiveListItemFlexColumnRenderer": {
+                  "text": {
+                    "runs": [
+                      {
+                        "text": "Luna de prueba",
+                        "navigationEndpoint": {
+                          "browseEndpoint": {
+                            "browseId": "UCabcdefghijklmnopqrstuv",
+                            "browseEndpointContextSupportedConfigs": {
+                              "browseEndpointContextMusicConfig": {
+                                "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

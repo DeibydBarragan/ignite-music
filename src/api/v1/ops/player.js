@@ -10,6 +10,7 @@ const { RepeatMode } = require('distube');
 const config = require('../../../config');
 const { unsupportedUrlReason } = require('../../../core/youtube-guards');
 const { ApiError, serializeTrack } = require('../../contracts');
+const { resolveAlbum } = require('./album-playback');
 const { isDevUser } = require('../../../core/dev-mode');
 const log = require('../../../core/logger').createLogger('music');
 const { applyControl, CONTROL_ACTIONS, ensureResumed } = require('../../../music/actions');
@@ -145,10 +146,12 @@ async function play(music, { guildId, query, voiceChannelId = null, userId = nul
     if (unsupported) throw new ApiError(400, 'UNSUPPORTED_URL', unsupported);
 
     const { channel, member } = await resolveVoiceChannel(music, guild, { voiceChannelId, userId, devMode });
+    const album = await resolveAlbum(music, query);
 
     const outcome = await music.play({
         voiceChannel: channel,
         member: member || guild.members.me,
+        ...(album && { albumPlaylist: album.playlist }),
         query,
         position: next ? 1 : 0,
         skip: Boolean(skip),
@@ -166,7 +169,8 @@ async function play(music, { guildId, query, voiceChannelId = null, userId = nul
         position: outcome?.position || 0,
         song: resolved ? serializeTrack(isPlaylist ? resolved.songs[0] : resolved) : null,
         playlist: isPlaylist
-            ? { name: resolved.name || null, count: resolved.songs.length, truncated: Boolean(outcome?.truncated) }
+            ? { name: resolved.name || null, count: resolved.songs.length, truncated: Boolean(outcome?.truncated),
+                ...(album && { omitted: album.omitted }) }
             : null,
     };
 }

@@ -446,6 +446,51 @@ test('GET search/playlists and GET search?type=playlist dispatch to discovery.se
     }
 });
 
+test('paged searches share playlist aliases, reject mismatched cursors and keep legacy responses', async () => {
+    const { createPagedSearch } = require('../src/api/v1/ops/search-pages');
+    let fetches = 0;
+    const search = createPagedSearch({ load: async ({ q }) => {
+        fetches++;
+        if (q === 'error') throw new Error('private provider details');
+        return { results: Array.from({ length: 14 }, (_, i) => ({ id: String(i) })), token: null };
+    } });
+    const api = await startApi((op, payload) => op === 'discovery.searchPage'
+        ? search({}, payload)
+        : { query: payload.q, results: [] });
+    const get = path => fetch(api.base + '/api/v1/search' + path, { headers: authHeaders });
+    try {
+        const first = await (await get('/playlists?paged=1&q=+Luna+')).json();
+        assert.equal(first.results.length, 12);
+        assert.equal(first.query, 'Luna');
+        assert.ok(first.nextCursor);
+        const tail = '&paged=1&q=Luna&cursor=' + first.nextCursor;
+        const last = await (await get('?type=playlist' + tail)).json();
+        assert.deepEqual(last, { query: 'Luna', results: [{ id: '12' }, { id: '13' }], nextCursor: null });
+        assert.deepEqual(await (await get('/playlists?' + tail.slice(1))).json(), last);
+        assert.equal(fetches, 1);
+        assert.deepEqual(await (await get('?q=Luna')).json(), { query: 'Luna', results: [] });
+        assert.deepEqual(api.calls.at(-1), { op: 'discovery.search', payload: { q: 'Luna', limit: 6 } });
+        for (const [url, status, code] of [
+            ['?type=video' + tail, 400, 'INVALID_CURSOR'],
+            ['?q=Luna&cursor=' + first.nextCursor, 400, 'INVALID_PARAMETER'],
+            ['?q=Luna&paged=1&cursor=https://example.org', 400, 'INVALID_PARAMETER'],
+            ['?q=Luna&paged=1&cursor=' + 'z'.repeat(32), 410, 'CURSOR_EXPIRED'],
+            ['/playlists?paged=1&q=Luna&limit=16', 400, 'INVALID_PARAMETER'],
+            ['?paged=1&q=Luna&continuation=raw', 400, 'INVALID_PARAMETER'],
+            ['?paged=1&q=error', 502, 'PROVIDER_ERROR'],
+        ]) {
+            const res = await get(url);
+            assert.equal(res.status, status);
+            assert.match(res.headers.get('content-type'), /application\/problem\+json/);
+            const body = await res.json();
+            assert.equal(body.code, code);
+            assert.doesNotMatch(body.detail, /private provider details/);
+        }
+    } finally {
+        await api.close();
+    }
+});
+
 test('discovery query validation and normalization match the Rust API contract', async () => {
     const api = await startApi(async (_op, payload) => ({ query: payload.q, results: [] }));
     try {
@@ -474,5 +519,36 @@ test('discovery query validation and normalization match the Rust API contract',
         assert.deepEqual(api.calls[0], { op: 'discovery.search', payload: { q: 'lofi', limit: 1 } });
     } finally {
         await api.close();
+    }
+});
+
+test('catalog routes validate identifiers, filters and private cursors before dispatch', async (t) => {
+    const artistId = 'UCabcdefghijklmnopqrstuv';
+    const albumId = 'MPREdemo0001';
+    const api = await startApi(() => null);
+    t.after(api.close);
+    const get = path => fetch(api.base + '/api/v1/' + path, { headers: authHeaders });
+    const base = 'artists/' + artistId;
+    assert.equal((await fetch(api.base + '/api/v1/' + base)).status, 401);
+    for (const path of [
+        'artists/invalid', 'albums/' + artistId, 'search/artists?q=https://example.com', 'search/artists?q=x',
+        base + '?action=album', base + '/presenting?refresh=true', base + '/albums?kind=other',
+        base + '/songs?cursor=https://example.com', 'albums/' + albumId + '?limit=16',
+    ]) assert.equal((await get(path)).status, 400, path);
+    assert.equal(api.calls.length, 0);
+    const cursor = 'a'.repeat(32);
+    for (const [path, payload] of [
+        ['search/artists?q=+Luna+', { action: 'artists', q: 'Luna', limit: 12 }],
+        [base, { action: 'profile', artistId }],
+        [base + '/presenting', { action: 'presenting', artistId }],
+        [base + '/songs?cursor=' + cursor, { action: 'songs', artistId, limit: 12, cursor }],
+        [base + '/albums', { action: 'releases', artistId, kind: 'album', limit: 12 }],
+        [base + '/albums?kind=single_ep', { action: 'releases', artistId, kind: 'single_ep', limit: 12 }],
+        ['albums/' + albumId + '?limit=5', { action: 'album', albumId, limit: 5 }],
+    ]) {
+        const response = await get(path);
+        assert.equal(response.status, 200, path);
+        assert.equal(await response.json(), null);
+        assert.deepEqual(api.calls.at(-1), { op: 'discovery.catalog', payload });
     }
 });
