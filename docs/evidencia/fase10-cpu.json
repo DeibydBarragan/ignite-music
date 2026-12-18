@@ -1,0 +1,520 @@
+{
+  "initial": {
+    "manual": [
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 70.7,
+        "ff": null,
+        "node": 625,
+        "rss": 118,
+        "rms": 3725.9654330868975
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 0.5,
+        "frames": 1593,
+        "first": 59.7,
+        "ff": null,
+        "node": 625,
+        "rss": 151,
+        "rms": 1862.8048583620407
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 0,
+        "frames": 1593,
+        "first": 62.9,
+        "ff": 140,
+        "node": 359,
+        "rss": 153,
+        "rms": 0
+      }
+    ],
+    "runs": [
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 59.9,
+        "ff": 32,
+        "node": 860,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 64.1,
+        "ff": 93,
+        "node": 953,
+        "rss": 70,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 59.4,
+        "ff": 109,
+        "node": 469,
+        "rss": 71,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 56.4,
+        "ff": 109,
+        "node": 860,
+        "rss": 70,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 66.1,
+        "ff": 94,
+        "node": 921,
+        "rss": 70,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 60,
+        "ff": 124,
+        "node": 422,
+        "rss": 71,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 58.9,
+        "ff": 78,
+        "node": 734,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 58.6,
+        "ff": 62,
+        "node": 469,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 54.9,
+        "ff": 125,
+        "node": 531,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 62.2,
+        "ff": 109,
+        "node": 844,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 54.9,
+        "ff": 156,
+        "node": 515,
+        "rss": 71,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 56.6,
+        "ff": 93,
+        "node": 751,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 57.4,
+        "ff": 140,
+        "node": 640,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 65.8,
+        "ff": 140,
+        "node": 672,
+        "rss": 73,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 81.9,
+        "ff": 125,
+        "node": 641,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 63.8,
+        "ff": 125,
+        "node": 625,
+        "rss": 73,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 65.1,
+        "ff": 218,
+        "node": 640,
+        "rss": 73,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 60.5,
+        "ff": 78,
+        "node": 938,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 81,
+        "ff": 156,
+        "node": 516,
+        "rss": 73,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 86.8,
+        "ff": 94,
+        "node": 1000,
+        "rss": 73,
+        "rms": 0
+      }
+    ]
+  },
+  "batched": {
+    "manual": [
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 106.3,
+        "ff": 172,
+        "node": 641,
+        "rss": 101,
+        "rms": 3725.9654330868975
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 0.5,
+        "frames": 1593,
+        "first": 86,
+        "ff": null,
+        "node": 625,
+        "rss": 118,
+        "rms": 1862.8048583620407
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 0,
+        "frames": 1593,
+        "first": 88.5,
+        "ff": 78,
+        "node": 360,
+        "rss": 119,
+        "rms": 0
+      }
+    ],
+    "runs": [
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 85.1,
+        "ff": 110,
+        "node": 875,
+        "rss": 65,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 82.2,
+        "ff": 219,
+        "node": 844,
+        "rss": 68,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 80.6,
+        "ff": 109,
+        "node": 594,
+        "rss": 68,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 70,
+        "ff": 47,
+        "node": 516,
+        "rss": 68,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 66.7,
+        "ff": 140,
+        "node": 655,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 70.9,
+        "ff": 93,
+        "node": 564,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 67.7,
+        "ff": 187,
+        "node": 562,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 70.3,
+        "ff": 94,
+        "node": 515,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 65.7,
+        "ff": 78,
+        "node": 500,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 82.7,
+        "ff": 187,
+        "node": 609,
+        "rss": 71,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 79.3,
+        "ff": 218,
+        "node": 469,
+        "rss": 71,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 69.8,
+        "ff": 93,
+        "node": 500,
+        "rss": 71,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 77.7,
+        "ff": 109,
+        "node": 625,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 74.8,
+        "ff": 203,
+        "node": 594,
+        "rss": 69,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 88.4,
+        "ff": 63,
+        "node": 563,
+        "rss": 70,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 83.5,
+        "ff": 109,
+        "node": 624,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1593,
+        "first": 84.1,
+        "ff": 188,
+        "node": 532,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "piano",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1593,
+        "first": 72.8,
+        "ff": 124,
+        "node": 577,
+        "rss": 70,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": false,
+        "vol": 1,
+        "frames": 1500,
+        "first": 72.3,
+        "ff": 125,
+        "node": 516,
+        "rss": 72,
+        "rms": 0
+      },
+      {
+        "name": "violin",
+        "enabled": true,
+        "vol": 1,
+        "frames": 1500,
+        "first": 77,
+        "ff": 109,
+        "node": 625,
+        "rss": 72,
+        "rms": 0
+      }
+    ]
+  }
+}

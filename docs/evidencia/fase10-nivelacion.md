@@ -1,4 +1,21 @@
-# Fase 10 · Nivelación musical en la beta 17.0.1-beta.4
+# Fase 10 · Nivelación musical
+
+## Servicio 17.0.1-beta.5 · Escrituras de PCM agrupadas
+
+El nivelador procesa los mismos bloques estéreo de 10 ms, pero entrega una sola escritura por bloque recibido de FFmpeg. Se comprobó la igualdad de los bytes PCM entre las dos versiones con las dos piezas y 16 tamaños de entrada aleatoria. Los resultados de sonoridad tras Opus coincidieron en los nueve casos locales de `scripts/leveling-check.js`.
+
+Se probó el cambio en memoria antes de integrarlo en el código. Se reprodujeron las fuentes de fase 9 a velocidad real desde HTTP local, con DisTubeStream y FFmpeg. Se leyó un paquete de Opus cada 20 ms y se alternó el orden del control y el nivelador en cinco parejas por pieza. Las cifras son los máximos de esas cinco pasadas, equivalentes al p95 por rango más cercano. La CPU es tiempo acumulado de Node, sin contar FFmpeg. El primer paquete es del codificador local.
+
+| Pieza | CPU control → primer nivelador (ms) | CPU control → agrupado (ms) | Primer paquete control → agrupado (ms) | Paquetes por pasada |
+| --- | ---: | ---: | ---: | ---: |
+| Violín | 625 → 1000 | 624 → 625 | 83,5 → 88,4 | 1500 |
+| Piano | 860 → 953 | 875 → 844 | 85,1 → 82,7 | 1593 |
+
+Con el nuevo procesamiento, el máximo de memoria RSS de las cuatro series fue 72 MiB. La amplitud RMS en el piano con multiplicadores manuales 1, 0,5 y 0 fue 3725,97, 1862,80 y 0. Estos valores son factores lineales de DisTubeStream. El control porcentual de la cola conserva la curva propia de DisTube. Los tiempos de Node varían con la carga del equipo. La comparación local no acredita el p95 de la latencia de red, ni la experiencia de escucha de un usuario.
+
+[Registro local de ambas comparaciones](fase10-cpu.json)
+
+## Servicio 17.0.1-beta.4 · Primera prueba de envío en Discord
 
 El 18 de diciembre de 2026 se comparó el audio enviado desde el bot de pruebas en el canal vacío `Tests`. El bot oficial estaba ocupado. Se decodificaron los paquetes Opus que el reproductor entregó al emisor, incluidos los paquetes finales de silencio de Discord. Los datos de esta tabla miden la salida antes del transporte. La captura de otro cliente requiere una sesión aparte. El banco usó DisTubeStream, relay y FFmpeg con el volumen al 100 %. No ejecutó un comando /play ni modificó la cola del servidor.
 

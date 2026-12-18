@@ -46,6 +46,20 @@ test('PCM chunk boundaries preserve stereo alignment, silence and partial final 
     assert.deepEqual(await processChunks([Buffer.alloc(4001)]), Buffer.alloc(4000));
 });
 
+test('writes one batch per decoder chunk and flushes the final lookahead without losing frames', async () => {
+    const stream = new PcmLeveler();
+    const chunks = [];
+    stream.on('data', data => chunks.push(data.length));
+    const ended = once(stream, 'end');
+    stream.write(Buffer.alloc(1920));
+    assert.deepEqual(chunks, []);
+    stream.write(Buffer.alloc(19200));
+    assert.deepEqual(chunks, [19200]);
+    stream.end(Buffer.alloc(7));
+    await ended;
+    assert.deepEqual(chunks, [19200, 1924]);
+});
+
 test('abrupt full-scale signal after quiet intro stays within the sample ceiling', async () => {
     const input = Buffer.concat([tone(500), tone(32767)]);
     input.writeInt16LE(-32768, 384000);

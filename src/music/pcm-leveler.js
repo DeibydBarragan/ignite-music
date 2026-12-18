@@ -31,9 +31,7 @@ class Meter {
 class PcmLeveler extends Transform {
     left = new Meter();
     right = new Meter();
-    block = Buffer.allocUnsafe(BYTES);
-    used = 0;
-    previous = null;
+    tail = Buffer.alloc(0);
     power = 0;
     activeBlocks = 0;
     fast = 0;
@@ -78,9 +76,7 @@ class PcmLeveler extends Transform {
         return Math.min(8, PEAK / peak, Math.sqrt(2.8 * TARGET / Math.max(this.fast, 1)));
     }
 
-    render(next) {
-        const samples = this.previous;
-        if (!samples) return;
+    render(samples, next) {
         const end = Math.min(this.gain, this.ceiling, next, this.level * 1.12);
         const start = Math.min(this.level, this.ceiling);
         const step = (end - start) / (samples.length / 2);
@@ -90,36 +86,34 @@ class PcmLeveler extends Transform {
             samples[i + 1] *= scale;
         }
         this.level = end;
-        this.push(Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength));
     }
 
-    consume() {
-        const samples = new Int16Array(this.block.buffer, this.block.byteOffset, this.used / 2);
-        const next = this.measure(samples);
-        this.render(next);
-        this.previous = samples;
-        this.ceiling = next;
-        this.block = Buffer.allocUnsafe(BYTES);
-        this.used = 0;
+    // Keep one measured block and any incomplete stereo data. Forward a
+    // single contiguous buffer per decoder write instead of 100 writes/s.
+    processBlocks(chunk, final) {
+        const data = Buffer.concat([this.tail, chunk]);
+        const usable = data.length - data.length % (final ? 4 : BYTES);
+        const samples = new Int16Array(data.buffer, data.byteOffset, usable / 2);
+        const block = BYTES / 2;
+        let offset = this.tail.length >= BYTES ? block : 0;
+        for (; offset < samples.length; offset += block) {
+            const next = this.measure(samples.subarray(offset, offset + block));
+            if (offset) this.render(samples.subarray(offset - block, offset), next);
+            this.ceiling = next;
+        }
+        if (final && usable) this.render(samples.subarray(offset - block), 8);
+        const ready = final ? usable : Math.max(0, usable - BYTES);
+        this.tail = data.subarray(ready);
+        if (ready) this.push(data.subarray(0, ready));
     }
 
     _transform(chunk, encoding, done) {
-        let offset = 0;
-        while (offset < chunk.length) {
-            const count = Math.min(chunk.length - offset, BYTES - this.used);
-            chunk.copy(this.block, this.used, offset, offset + count);
-            offset += count;
-            this.used += count;
-            if (this.used === BYTES) this.consume();
-        }
+        this.processBlocks(chunk, false);
         done();
     }
 
     _flush(done) {
-        // Discard only incomplete stereo frames from a truncated decoder.
-        this.used -= this.used % 4;
-        if (this.used) this.consume();
-        this.render(8);
+        this.processBlocks(Buffer.alloc(0), true);
         done();
     }
 }
