@@ -1,0 +1,60 @@
+{
+  "observedAt": "2026-11-28T19:10:32.796Z",
+  "voiceReady": true,
+  "channel": "Tests",
+  "candidate": true,
+  "results": [
+    {
+      "name": "quiet",
+      "firstPcmMs": 51.571899999999914,
+      "firstFrameMs": 78.33259999999973,
+      "playingMs": 51.67209999999977,
+      "playbackDurationMs": 4118.7775,
+      "opusPackets": 205,
+      "maxFrameGapMs": 32.202800000000025,
+      "ffmpegCpuMs": 0,
+      "nodeCpuMs": 234,
+      "nodeRssMb": 72.11328125,
+      "errors": []
+    },
+    {
+      "name": "normal",
+      "firstPcmMs": 45.61359999999877,
+      "firstFrameMs": 49.08189999999922,
+      "playingMs": 45.667999999999665,
+      "playbackDurationMs": 4111.590700000001,
+      "opusPackets": 205,
+      "maxFrameGapMs": 35.59850000000006,
+      "ffmpegCpuMs": 0,
+      "nodeCpuMs": 47,
+      "nodeRssMb": 73.55078125,
+      "errors": []
+    },
+    {
+      "name": "loud",
+      "firstPcmMs": 46.3148999999994,
+      "firstFrameMs": 49.67519999999968,
+      "playingMs": 46.37700000000041,
+      "playbackDurationMs": 4109.2773,
+      "opusPackets": 205,
+      "maxFrameGapMs": 32.522899999999936,
+      "ffmpegCpuMs": 31,
+      "nodeCpuMs": 16,
+      "nodeRssMb": 75.23828125,
+      "errors": []
+    },
+    {
+      "name": "leading_silence",
+      "firstPcmMs": 46.26690000000235,
+      "firstFrameMs": 47.718800000002375,
+      "playingMs": 46.34519999999975,
+      "playbackDurationMs": 6103.067500000001,
+      "opusPackets": 305,
+      "maxFrameGapMs": 32.230499999997846,
+      "ffmpegCpuMs": 0,
+      "nodeCpuMs": 16,
+      "nodeRssMb": 74.6171875,
+      "errors": []
+    }
+  ]
+}

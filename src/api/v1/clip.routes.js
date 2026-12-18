@@ -6,32 +6,32 @@ const { sendProblem } = require('../contracts');
 function register(router) {
     router.post('/soundboard/clips/youtube/prepare', async (req, res) => {
         try {
-            res.json(await clips.prepare(String(req.body?.videoId || '')));
-        } catch (error) {
-            sendProblem(res, 422, 'PREPARATION_FAILED', error.message || 'No se pudo preparar el audio.');
+            res.json(await clips.prepare(req.body?.videoId));
+        } catch {
+            sendProblem(res, 422, 'PREPARATION_FAILED', 'No se pudo preparar el audio.');
         }
     });
 
     router.get('/soundboard/clips/youtube/metadata', async (req, res) => {
         try {
-            res.json(await clips.metadata(String(req.query.id || '')));
-        } catch (error) {
-            sendProblem(res, 422, 'VIDEO_UNAVAILABLE', error.message || 'No se pudo consultar el video.');
+            res.json(await clips.metadata(req.query.id));
+        } catch {
+            sendProblem(res, 422, 'VIDEO_UNAVAILABLE', 'No se pudo consultar el video.');
         }
     });
 
     router.get('/soundboard/clips/youtube/waveform', async (req, res) => {
         try {
             const image = await clips.waveform({
-                videoId: String(req.query.id || ''),
+                videoId: req.query.id,
                 startSeconds: req.query.start,
                 endSeconds: req.query.end,
             });
             res.setHeader('Content-Type', 'image/png');
             res.setHeader('Cache-Control', 'private, max-age=1800');
             res.send(image);
-        } catch (error) {
-            sendProblem(res, 422, 'WAVEFORM_FAILED', error.message || 'No se pudo generar la forma de onda.');
+        } catch {
+            sendProblem(res, 422, 'WAVEFORM_FAILED', 'No se pudo generar la forma de onda.');
         }
     });
 
@@ -41,8 +41,8 @@ function register(router) {
             res.setHeader('Content-Type', 'audio/mpeg');
             res.setHeader('Cache-Control', 'no-store');
             res.send(audio);
-        } catch (error) {
-            sendProblem(res, 422, 'EXTRACTION_FAILED', error.message || 'No se pudo preparar el audio.');
+        } catch {
+            sendProblem(res, 422, 'EXTRACTION_FAILED', 'No se pudo preparar el audio.');
         }
     });
 }

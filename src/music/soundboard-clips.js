@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const config = require('../config');
 const ytdlp = require('./ytdlp');
+const { Semaphore, TTLCache } = require('../core/cache');
 
 const VIDEO_ID = /^[\w-]{11}$/;
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -15,9 +16,11 @@ let active = 0;
 let cachedBytes = 0;
 const cache = new Map();
 const inFlight = new Map();
+const videoInfo = new TTLCache({ ttlMs: CACHE_TTL_MS, maxSize: 256 });
+const jobs = new Semaphore(2);
 
 function sourceUrl(id) {
-    if (!VIDEO_ID.test(id)) throw new Error('ID de video inválido.');
+    if (typeof id !== 'string' || !VIDEO_ID.test(id)) throw new Error('ID de video inválido.');
     return `https://www.youtube.com/watch?v=${id}`;
 }
 
@@ -26,28 +29,13 @@ function ffmpegPath() {
     try { return require('ffmpeg-static') || 'ffmpeg'; } catch { return 'ffmpeg'; }
 }
 
-function run(command, args, timeoutMs) {
+function run(command, args, timeoutMs, capture = false) {
     return new Promise((resolve, reject) => {
-        const child = spawn(command, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-        let stderr = '';
-        const timer = setTimeout(() => child.kill(), timeoutMs);
-        child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-2000); });
-        child.on('error', (error) => { clearTimeout(timer); reject(error); });
-        child.on('close', (code) => {
-            clearTimeout(timer);
-            if (code === 0) resolve();
-            else reject(new Error(ytdlp.cleanError(stderr)));
-        });
-    });
-}
-
-function runBuffer(command, args, timeoutMs) {
-    return new Promise((resolve, reject) => {
-        const child = spawn(command, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+        const child = spawn(command, args, { windowsHide: true, stdio: ['ignore', capture ? 'pipe' : 'ignore', 'pipe'] });
         const chunks = [];
         let stderr = '';
         const timer = setTimeout(() => child.kill(), timeoutMs);
-        child.stdout.on('data', (chunk) => chunks.push(chunk));
+        child.stdout?.on('data', (chunk) => chunks.push(chunk));
         child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-2000); });
         child.on('error', (error) => { clearTimeout(timer); reject(error); });
         child.on('close', (code) => {
@@ -65,19 +53,21 @@ async function metadata(id) {
         cached.at = Date.now();
         return cached.value;
     }
+    return videoInfo.wrap(id, () => loadMetadata(id));
+}
+
+async function loadMetadata(id) {
     const info = await ytdlp.runJson(sourceUrl(id), ['--no-playlist', '--skip-download', '-f', 'bestaudio/best'], {
         proxy: ytdlp.proxyFor(id), priority: 'low', timeoutMs: 30000,
     });
     if (!Number.isFinite(info.duration) || info.duration < 1 || info.is_live) {
         throw new Error('El video no tiene una duración válida.');
     }
-    const value = {
+    return {
         title: String(info.title || 'Video de YouTube'),
         artist: String(info.uploader || 'YouTube'),
         duration: info.duration,
     };
-    cache.set(id, { ...(cache.get(id) || {}), value, at: Date.now() });
-    return value;
 }
 
 async function prepare(videoId) {
@@ -95,7 +85,7 @@ async function prepare(videoId) {
         return { duration: entry.value.duration, cached: true };
     }
     if (inFlight.has(videoId)) return inFlight.get(videoId);
-    const task = (async () => {
+    const task = jobs.run(async () => {
         const info = await metadata(videoId);
         const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ignite-youtube-source-'));
         try {
@@ -131,7 +121,7 @@ async function prepare(videoId) {
         } finally {
             await fs.rm(dir, { recursive: true, force: true });
         }
-    })();
+    }, { timeoutMs: 30000 });
     inFlight.set(videoId, task);
     try { return await task; } finally { inFlight.delete(videoId); }
 }
@@ -166,20 +156,29 @@ async function preview({ videoId, startSeconds, endSeconds }) {
 }
 
 async function waveform({ videoId, startSeconds, endSeconds }) {
-    const info = await metadata(videoId);
     const start = Number(startSeconds);
     const end = Number(endSeconds);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > info.duration || end - start < 1 || end - start > 60) {
+    if (![startSeconds, endSeconds].every(v => typeof v === 'number' || (typeof v === 'string' && v.trim()))
+        || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < 1 || end > start + 60) {
         throw new Error('El rango de la forma de onda no es válido.');
     }
+    const info = await metadata(videoId);
+    if (end > info.duration) throw new Error('El rango de la forma de onda no es válido.');
     await prepare(videoId);
     const source = cache.get(videoId)?.file;
     if (!source) throw new Error('No se pudo preparar el audio.');
-    return runBuffer(ffmpegPath(), [
-        '-v', 'error', '-ss', String(start), '-i', source, '-t', String(end - start),
-        '-filter_complex', 'aformat=channel_layouts=mono,showwavespic=s=1200x140:filter=peak:draw=full:scale=sqrt:colors=0x20d66b',
-        '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', 'pipe:1',
-    ], 15000);
+    return jobs.run(() => renderWaveform(source, start, end), { timeoutMs: 15000 });
 }
 
-module.exports = { metadata, prepare, preview, waveform };
+async function renderWaveform(source, start, end) {
+    // showwavespic emits a single frame at EOF, so limit the input before filtering.
+    const image = await run(ffmpegPath(), [
+        '-v', 'error', '-ss', String(start), '-t', String(end - start), '-i', source,
+        '-filter_complex', '[0:a:0]aformat=channel_layouts=mono,showwavespic=s=1200x140:filter=peak:draw=full:scale=sqrt:colors=0x20d66b[wave]',
+        '-map', '[wave]', '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', 'pipe:1',
+    ], 15000, true);
+    if (image.length < 24 || image.readUInt32BE(0) !== 0x89504e47) throw new Error('No se pudo generar la forma de onda.');
+    return image;
+}
+
+module.exports = { metadata, prepare, preview, waveform, renderWaveform };

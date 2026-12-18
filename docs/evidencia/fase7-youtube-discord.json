@@ -1,0 +1,23 @@
+{
+  "observedAt": "2026-11-30T04:09:42.792Z",
+  "voiceReady": true,
+  "channel": "Tests",
+  "candidate": false,
+  "relay": false,
+  "youtube": true,
+  "results": [
+    {
+      "name": "public_youtube_19s",
+      "firstPcmMs": 43.20859999999993,
+      "firstFrameMs": 49.14270000000033,
+      "playingMs": 44.03600000000006,
+      "playbackDurationMs": 19110.8133,
+      "opusPackets": 955,
+      "maxFrameGapMs": 32.03519999999844,
+      "ffmpegCpuMs": 94,
+      "nodeCpuMs": 499,
+      "nodeRssMb": 73.70703125,
+      "errors": []
+    }
+  ]
+}

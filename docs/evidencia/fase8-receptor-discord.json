@@ -1,0 +1,276 @@
+{
+  "method": "Official Node bot sender, separate F7 test bot Discord Opus receiver, FFmpeg loudnorm measurement",
+  "receiverWindow": "9 seconds after first Opus packet, except quiet: previous 12-second READY window with full 4.06-second capture",
+  "results": {
+    "quiet": {
+      "comparison": {
+        "control": {
+          "label": "control",
+          "lufsI": "-33.10",
+          "truePeakDbtp": "-32.80",
+          "lraLu": "0.10",
+          "ttfaReceivedMs": 195,
+          "receivedPackets": 203,
+          "maxPacketGapMs": 52,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 205,
+          "senderErrors": []
+        },
+        "candidate": {
+          "label": "candidate",
+          "lufsI": "-16.43",
+          "truePeakDbtp": "-16.18",
+          "lraLu": "0.10",
+          "ttfaReceivedMs": 187,
+          "receivedPackets": 203,
+          "maxPacketGapMs": 51,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 205,
+          "senderErrors": []
+        },
+        "difference": {
+          "lufsLu": 16.67,
+          "truePeakDb": 16.619999999999997,
+          "ttfaMs": -8,
+          "gapsOver500Ms": 0
+        }
+      },
+      "controlCaptureSeconds": 4.06,
+      "candidateCaptureSeconds": 4.06,
+      "controlCapturedAt": "2026-11-30T04:23:01.912Z",
+      "candidateCapturedAt": "2026-11-30T04:23:18.419Z",
+      "controlSender": {
+        "playbackDurationMs": 4120.4299,
+        "maxFrameGapMs": 32.57539999999972,
+        "nodeCpuMs": 219,
+        "ffmpegCpuMs": 0,
+        "nodeRssMb": 73.11328125
+      },
+      "candidateSender": {
+        "playbackDurationMs": 4112.7744,
+        "maxFrameGapMs": 31.544800000000578,
+        "nodeCpuMs": 171,
+        "ffmpegCpuMs": 0,
+        "nodeRssMb": 73.25
+      }
+    },
+    "normal": {
+      "comparison": {
+        "control": {
+          "label": "control",
+          "lufsI": "-19.10",
+          "truePeakDbtp": "-18.76",
+          "lraLu": "0.10",
+          "ttfaReceivedMs": 190,
+          "receivedPackets": 203,
+          "maxPacketGapMs": 44,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 205,
+          "senderErrors": []
+        },
+        "candidate": {
+          "label": "candidate",
+          "lufsI": "-16.01",
+          "truePeakDbtp": "-15.77",
+          "lraLu": "0.10",
+          "ttfaReceivedMs": 193,
+          "receivedPackets": 203,
+          "maxPacketGapMs": 49,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 205,
+          "senderErrors": []
+        },
+        "difference": {
+          "lufsLu": 3.09,
+          "truePeakDb": 2.990000000000002,
+          "ttfaMs": 3,
+          "gapsOver500Ms": 0
+        }
+      },
+      "controlCaptureSeconds": 4.06,
+      "candidateCaptureSeconds": 4.06,
+      "controlCapturedAt": "2026-11-30T04:29:27.312Z",
+      "candidateCapturedAt": "2026-11-30T04:29:46.648Z",
+      "controlSender": {
+        "playbackDurationMs": 4119.0735,
+        "maxFrameGapMs": 32.784999999999854,
+        "nodeCpuMs": 282,
+        "ffmpegCpuMs": 0,
+        "nodeRssMb": 73.921875
+      },
+      "candidateSender": {
+        "playbackDurationMs": 4126.229199999999,
+        "maxFrameGapMs": 31.927300000000287,
+        "nodeCpuMs": 219,
+        "ffmpegCpuMs": 16,
+        "nodeRssMb": 72.29296875
+      }
+    },
+    "loud": {
+      "comparison": {
+        "control": {
+          "label": "control",
+          "lufsI": "-9.12",
+          "truePeakDbtp": "-8.76",
+          "lraLu": "0.00",
+          "ttfaReceivedMs": 215,
+          "receivedPackets": 201,
+          "maxPacketGapMs": 52,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 205,
+          "senderErrors": []
+        },
+        "candidate": {
+          "label": "candidate",
+          "lufsI": "-16.00",
+          "truePeakDbtp": "-15.77",
+          "lraLu": "0.10",
+          "ttfaReceivedMs": 192,
+          "receivedPackets": 204,
+          "maxPacketGapMs": 51,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 205,
+          "senderErrors": []
+        },
+        "difference": {
+          "lufsLu": -6.880000000000001,
+          "truePeakDb": -7.01,
+          "ttfaMs": -23,
+          "gapsOver500Ms": 0
+        }
+      },
+      "controlCaptureSeconds": 4.02,
+      "candidateCaptureSeconds": 4.08,
+      "controlCapturedAt": "2026-11-30T04:24:54.851Z",
+      "candidateCapturedAt": "2026-11-30T04:25:14.256Z",
+      "controlSender": {
+        "playbackDurationMs": 4113.182699999999,
+        "maxFrameGapMs": 31.570200000000114,
+        "nodeCpuMs": 390,
+        "ffmpegCpuMs": 0,
+        "nodeRssMb": 73.52734375
+      },
+      "candidateSender": {
+        "playbackDurationMs": 4116.636799999999,
+        "maxFrameGapMs": 32.33629999999994,
+        "nodeCpuMs": 328,
+        "ffmpegCpuMs": 16,
+        "nodeRssMb": 73.5078125
+      }
+    },
+    "leading_silence": {
+      "comparison": {
+        "control": {
+          "label": "control",
+          "lufsI": "-19.20",
+          "truePeakDbtp": "-18.76",
+          "lraLu": "1.80",
+          "ttfaReceivedMs": 182,
+          "receivedPackets": 304,
+          "maxPacketGapMs": 64,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 305,
+          "senderErrors": []
+        },
+        "candidate": {
+          "label": "candidate",
+          "lufsI": "-16.14",
+          "truePeakDbtp": "-15.77",
+          "lraLu": "1.60",
+          "ttfaReceivedMs": 264,
+          "receivedPackets": 301,
+          "maxPacketGapMs": 55,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 305,
+          "senderErrors": []
+        },
+        "difference": {
+          "lufsLu": 3.0599999999999987,
+          "truePeakDb": 2.990000000000002,
+          "ttfaMs": 82,
+          "gapsOver500Ms": 0
+        }
+      },
+      "controlCaptureSeconds": 6.08,
+      "candidateCaptureSeconds": 6.02,
+      "controlCapturedAt": "2026-11-30T04:25:39.059Z",
+      "candidateCapturedAt": "2026-11-30T04:25:59.926Z",
+      "controlSender": {
+        "playbackDurationMs": 6124.3672,
+        "maxFrameGapMs": 33.01589999999942,
+        "nodeCpuMs": 110,
+        "ffmpegCpuMs": 16,
+        "nodeRssMb": 74.29296875
+      },
+      "candidateSender": {
+        "playbackDurationMs": 6121.910900000001,
+        "maxFrameGapMs": 33.35150000000067,
+        "nodeCpuMs": 344,
+        "ffmpegCpuMs": 16,
+        "nodeRssMb": 74.453125
+      }
+    },
+    "youtube": {
+      "comparison": {
+        "control": {
+          "label": "control",
+          "lufsI": "-23.43",
+          "truePeakDbtp": "-7.16",
+          "lraLu": "3.70",
+          "ttfaReceivedMs": 260,
+          "receivedPackets": 450,
+          "maxPacketGapMs": 239,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 955,
+          "senderErrors": []
+        },
+        "candidate": {
+          "label": "candidate",
+          "lufsI": "-15.54",
+          "truePeakDbtp": "-2.45",
+          "lraLu": "0.40",
+          "ttfaReceivedMs": 253,
+          "receivedPackets": 450,
+          "maxPacketGapMs": 60,
+          "gapsOver500Ms": 0,
+          "decodeErrors": 0,
+          "senderFrames": 955,
+          "senderErrors": []
+        },
+        "difference": {
+          "lufsLu": 7.890000000000001,
+          "truePeakDb": 4.71,
+          "ttfaMs": -7,
+          "gapsOver500Ms": 0
+        }
+      },
+      "controlCaptureSeconds": 9,
+      "candidateCaptureSeconds": 9,
+      "controlCapturedAt": "2026-11-30T04:26:53.021Z",
+      "candidateCapturedAt": "2026-11-30T04:27:26.854Z",
+      "controlSender": {
+        "playbackDurationMs": 19129.4887,
+        "maxFrameGapMs": 42.71740000000136,
+        "nodeCpuMs": 609,
+        "ffmpegCpuMs": 109,
+        "nodeRssMb": 76.00390625
+      },
+      "candidateSender": {
+        "playbackDurationMs": 19123.546299999998,
+        "maxFrameGapMs": 32.26669999999649,
+        "nodeCpuMs": 718,
+        "ffmpegCpuMs": 141,
+        "nodeRssMb": 78.625
+      }
+    }
+  }
+}

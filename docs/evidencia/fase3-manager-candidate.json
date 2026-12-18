@@ -1,0 +1,15 @@
+{
+  "observedAt": "2026-11-28T19:20:11.994Z",
+  "result": {
+    "candidate": true,
+    "playEventMs": 2660.4406999999997,
+    "finishEventMs": 6815.107900000001,
+    "frameCount": 205,
+    "firstFrameMs": 2722.7507,
+    "filterApplied": true,
+    "errors": [],
+    "sourceBytes": 64941,
+    "bytesServed": 129882,
+    "getCount": 2
+  }
+}
