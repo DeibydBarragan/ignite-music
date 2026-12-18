@@ -112,8 +112,8 @@ function bindDisTubeEvents(manager) {
 
     d.on(DisTubeEvents.INIT_QUEUE, (queue) => {
         queue.volume = config.bot.defaultVolume;
-        if (config.bot.experimentalPlaybackLeveling && !installPlaybackLeveling(queue)) {
-            log.error(`[${queue.id}] Could not install experimental playback leveling`);
+        if (config.bot.playbackLeveling && !installPlaybackLeveling(queue)) {
+            log.error(`[${queue.id}] Could not install playback leveling`);
         }
         presence.clearLeave(manager.state(queue.id));
         attachVoice(queue.id, queue.voice);

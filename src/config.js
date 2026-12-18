@@ -75,7 +75,7 @@ const config = {
         website: env('WEBSITE'),
         defaultLanguage: env('DEFAULT_LANGUAGE', 'en'),
         defaultVolume: int('DEFAULT_VOLUME', 100, { min: 1, max: 100 }),
-        experimentalPlaybackLeveling: bool('EXPERIMENTAL_PLAYBACK_LEVELING'),
+        playbackLeveling: bool('PLAYBACK_LEVELING', bool('EXPERIMENTAL_PLAYBACK_LEVELING', true)),
         maxVolume: 100,
         maxQueueSize: int('MAX_QUEUE_SIZE', 500, { min: 1 }),
         maxPlaylistSize: int('MAX_PLAYLIST_SIZE', 200, { min: 1 }),

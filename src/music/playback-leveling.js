@@ -1,32 +1,42 @@
 'use strict';
 
-// Experimental streaming leveler: short RMS window plus sample peak limiter.
-// It approximates loudness, but cannot guarantee integrated LUFS on all material.
-const LEVELING_FILTER = 'dynaudnorm=framelen=20:gausssize=3:targetrms=0.16:peak=0.75:maxgain=16,alimiter=limit=0.75:level=false:attack=1';
+const { PcmLeveler } = require('./pcm-leveler');
 const installed = new WeakSet();
 
-function findFilterArgsGetter(filters) {
-    for (let current = filters; current; current = Object.getPrototypeOf(current)) {
-        const descriptor = Object.getOwnPropertyDescriptor(current, 'ffmpegArgs');
-        if (descriptor?.get) return descriptor.get;
-    }
-    return null;
-}
-
-function installPlaybackLeveling(queue) {
-    const filters = queue?.filters;
-    if (!filters || installed.has(filters)) return false;
-    const getter = findFilterArgsGetter(filters);
-    if (!getter) return false;
-    Object.defineProperty(filters, 'ffmpegArgs', {
-        configurable: true,
-        get() {
-            const args = getter.call(this);
-            return { ...args, af: [args.af, LEVELING_FILTER].filter(Boolean).join(',') };
-        },
+// DisTubeStream.spawn() pipes FFmpeg to .stream. Its original transformer is
+// already connected to the Opus encoder. Keep it downstream for manual volume.
+function levelStream(stream) {
+    const volume = stream?.stream;
+    if (!volume || typeof volume.vol !== 'number' || !volume.writable || installed.has(stream)) return false;
+    const leveler = new PcmLeveler();
+    Object.defineProperty(leveler, 'vol', {
+        get: () => volume.vol,
+        set: value => { volume.vol = value; },
     });
-    installed.add(filters);
+    stream.stream = leveler;
+    installed.add(stream);
+    // DisTube handles errors on the original transformer. Propagate teardown
+    // both ways, including a skip before FFmpeg has produced its first block.
+    leveler.once('error', error => volume.destroy(error));
+    leveler.once('close', () => {
+        if (!leveler.readableEnded) volume.destroy();
+    });
+    volume.once('close', () => leveler.destroy());
+    leveler.pipe(volume);
     return true;
 }
 
-module.exports = { LEVELING_FILTER, installPlaybackLeveling };
+function installPlaybackLeveling(queue) {
+    const voice = queue?.voice;
+    if (!voice || typeof voice.play !== 'function') return false;
+    if (installed.has(voice)) return true;
+    const play = voice.play;
+    voice.play = function (stream) {
+        levelStream(stream);
+        return play.call(this, stream);
+    };
+    installed.add(voice);
+    return true;
+}
+
+module.exports = { levelStream, installPlaybackLeveling };

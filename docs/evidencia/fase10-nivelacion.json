@@ -1,0 +1,444 @@
+{
+  "service": "17.0.1-beta.4",
+  "node": "v22.18.0",
+  "scope": "Discord sender, outgoing Opus before network transport",
+  "records": [
+    {
+      "observedAt": "2026-12-18T20:31:55.189Z",
+      "voiceReady": true,
+      "channel": "Tests",
+      "candidate": true,
+      "relay": true,
+      "youtube": false,
+      "results": [
+        {
+          "name": "quiet",
+          "sent": {
+            "lufs": "-16.56",
+            "peak": "-15.74",
+            "range": "0.90"
+          },
+          "startedEpochMs": 1797625890691,
+          "firstPcmMs": 86.52759999999944,
+          "firstFrameMs": 104.64229999999952,
+          "playingMs": 92.60189999999966,
+          "playbackDurationMs": 4114.060000000001,
+          "opusPackets": 205,
+          "maxFrameGapMs": 33.02950000000055,
+          "ffmpegCpuMs": 0,
+          "nodeCpuMs": 203,
+          "nodeRssMb": 80.265625,
+          "errors": []
+        },
+        {
+          "name": "normal",
+          "sent": {
+            "lufs": "-16.27",
+            "peak": "-15.75",
+            "range": "0.40"
+          },
+          "startedEpochMs": 1797625896639,
+          "firstPcmMs": 84.71889999999985,
+          "firstFrameMs": 101.15209999999934,
+          "playingMs": 88.11379999999917,
+          "playbackDurationMs": 4105.848999999998,
+          "opusPackets": 205,
+          "maxFrameGapMs": 33.4320000000007,
+          "ffmpegCpuMs": 0,
+          "nodeCpuMs": 109,
+          "nodeRssMb": 84.3046875,
+          "errors": []
+        },
+        {
+          "name": "loud",
+          "sent": {
+            "lufs": "-16.11",
+            "peak": "-9.31",
+            "range": "0.40"
+          },
+          "startedEpochMs": 1797625902745,
+          "firstPcmMs": 79.28810000000158,
+          "firstFrameMs": 101.07489999999962,
+          "playingMs": 80.41319999999905,
+          "playbackDurationMs": 4113.223700000002,
+          "opusPackets": 205,
+          "maxFrameGapMs": 32.171299999998155,
+          "ffmpegCpuMs": 0,
+          "nodeCpuMs": 187,
+          "nodeRssMb": 86.74609375,
+          "errors": []
+        },
+        {
+          "name": "leading_silence",
+          "sent": {
+            "lufs": "-16.41",
+            "peak": "-15.75",
+            "range": "2.40"
+          },
+          "startedEpochMs": 1797625908614,
+          "firstPcmMs": 73.77590000000055,
+          "firstFrameMs": 95.89949999999953,
+          "playingMs": 75.0661,
+          "playbackDurationMs": 6125.456200000004,
+          "opusPackets": 305,
+          "maxFrameGapMs": 33.438500000000204,
+          "ffmpegCpuMs": 0,
+          "nodeCpuMs": 250,
+          "nodeRssMb": 85.625,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-18T20:34:36.726Z",
+      "voiceReady": true,
+      "channel": "Tests",
+      "candidate": false,
+      "relay": true,
+      "youtube": false,
+      "results": [
+        {
+          "name": "music_violin",
+          "sent": {
+            "lufs": "-13.41",
+            "peak": "0.01",
+            "range": "6.00"
+          },
+          "startedEpochMs": 1797626045148,
+          "firstPcmMs": 76.91859999999997,
+          "firstFrameMs": 97.78039999999964,
+          "playingMs": 77.05999999999949,
+          "playbackDurationMs": 30129.836200000005,
+          "opusPackets": 1505,
+          "maxFrameGapMs": 35.45130000000063,
+          "ffmpegCpuMs": 78,
+          "nodeCpuMs": 1266,
+          "nodeRssMb": 89.2890625,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-18T20:32:56.940Z",
+      "voiceReady": true,
+      "channel": "Tests",
+      "candidate": true,
+      "relay": true,
+      "youtube": false,
+      "results": [
+        {
+          "name": "music_violin",
+          "sent": {
+            "lufs": "-15.82",
+            "peak": "-2.80",
+            "range": "6.30"
+          },
+          "startedEpochMs": 1797625945421,
+          "firstPcmMs": 77.04479999999967,
+          "firstFrameMs": 102.0041999999994,
+          "playingMs": 79.55509999999958,
+          "playbackDurationMs": 30122.117,
+          "opusPackets": 1505,
+          "maxFrameGapMs": 33.597099999999045,
+          "ffmpegCpuMs": 156,
+          "nodeCpuMs": 1469,
+          "nodeRssMb": 99.03125,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-18T20:35:17.493Z",
+      "voiceReady": true,
+      "channel": "Tests",
+      "candidate": false,
+      "relay": true,
+      "youtube": false,
+      "results": [
+        {
+          "name": "music_piano",
+          "sent": {
+            "lufs": "-22.12",
+            "peak": "-7.81",
+            "range": "4.60"
+          },
+          "startedEpochMs": 1797626083935,
+          "firstPcmMs": 75.9373000000005,
+          "firstFrameMs": 103.42650000000049,
+          "playingMs": 76.15740000000005,
+          "playbackDurationMs": 31985.8047,
+          "opusPackets": 1598,
+          "maxFrameGapMs": 34.456999999999425,
+          "ffmpegCpuMs": 187,
+          "nodeCpuMs": 1454,
+          "nodeRssMb": 89.984375,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-18T20:33:37.656Z",
+      "voiceReady": true,
+      "channel": "Tests",
+      "candidate": true,
+      "relay": true,
+      "youtube": false,
+      "results": [
+        {
+          "name": "music_piano",
+          "sent": {
+            "lufs": "-16.15",
+            "peak": "-2.82",
+            "range": "4.80"
+          },
+          "startedEpochMs": 1797625984303,
+          "firstPcmMs": 71.0668999999998,
+          "firstFrameMs": 72.91290000000026,
+          "playingMs": 71.87880000000041,
+          "playbackDurationMs": 31963.274900000004,
+          "opusPackets": 1598,
+          "maxFrameGapMs": 33.343300000000454,
+          "ffmpegCpuMs": 94,
+          "nodeCpuMs": 1438,
+          "nodeRssMb": 101.05078125,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-18T20:35:49.817Z",
+      "voiceReady": true,
+      "channel": "Tests",
+      "candidate": true,
+      "relay": true,
+      "youtube": true,
+      "results": [
+        {
+          "name": "public_youtube_19s",
+          "sent": {
+            "lufs": "-16.66",
+            "peak": "-2.98",
+            "range": "3.20"
+          },
+          "startedEpochMs": 1797626129789,
+          "firstPcmMs": 84.33030000000144,
+          "firstFrameMs": 101.20980000000054,
+          "playingMs": 85.09050000000025,
+          "playbackDurationMs": 19111.6354,
+          "opusPackets": 955,
+          "maxFrameGapMs": 33.128499999998894,
+          "ffmpegCpuMs": 93,
+          "nodeCpuMs": 1016,
+          "nodeRssMb": 90.16015625,
+          "errors": []
+        }
+      ]
+    }
+  ],
+  "offline": {
+    "violin": {
+      "ms": 89,
+      "input": {
+        "lufs": "-13.41",
+        "peak": "0.00",
+        "range": "2.90"
+      },
+      "output": {
+        "lufs": "-15.84",
+        "peak": "-3.22",
+        "range": "3.20"
+      },
+      "opus": {
+        "lufs": "-15.82",
+        "peak": "-2.80",
+        "range": "3.20"
+      }
+    },
+    "piano": {
+      "ms": 37,
+      "input": {
+        "lufs": "-22.14",
+        "peak": "-7.74",
+        "range": "4.60"
+      },
+      "output": {
+        "lufs": "-16.15",
+        "peak": "-3.21",
+        "range": "4.80"
+      },
+      "opus": {
+        "lufs": "-16.16",
+        "peak": "-2.82",
+        "range": "4.80"
+      }
+    },
+    "pink": {
+      "ms": 7,
+      "input": {
+        "lufs": "-33.11",
+        "peak": "-23.17",
+        "range": "0.10"
+      },
+      "output": {
+        "lufs": "-16.30",
+        "peak": "-6.13",
+        "range": "0.20"
+      },
+      "opus": {
+        "lufs": "-16.45",
+        "peak": "-6.67",
+        "range": "0.30"
+      }
+    },
+    "dynamic": {
+      "ms": 13,
+      "input": {
+        "lufs": "-26.83",
+        "peak": "-16.77",
+        "range": "18.40"
+      },
+      "output": {
+        "lufs": "-16.69",
+        "peak": "-2.86",
+        "range": "12.00"
+      },
+      "opus": {
+        "lufs": "-16.83",
+        "peak": "-3.15",
+        "range": "12.00"
+      }
+    },
+    "silence": {
+      "ms": 3,
+      "input": {
+        "lufs": "-inf",
+        "peak": "-inf",
+        "range": "0.00"
+      },
+      "output": {
+        "lufs": "-inf",
+        "peak": "-inf",
+        "range": "0.00"
+      },
+      "opus": {
+        "lufs": "-inf",
+        "peak": "-inf",
+        "range": "0.00"
+      }
+    },
+    "quiet": {
+      "ms": 5,
+      "input": {
+        "lufs": "-33.05",
+        "peak": "-33.01",
+        "range": "0.00"
+      },
+      "output": {
+        "lufs": "-16.38",
+        "peak": "-15.99",
+        "range": "1.10"
+      },
+      "opus": {
+        "lufs": "-16.38",
+        "peak": "-15.83",
+        "range": "1.10"
+      }
+    },
+    "normal": {
+      "ms": 3,
+      "input": {
+        "lufs": "-19.05",
+        "peak": "-19.01",
+        "range": "0.00"
+      },
+      "output": {
+        "lufs": "-16.16",
+        "peak": "-16.00",
+        "range": "0.40"
+      },
+      "opus": {
+        "lufs": "-16.16",
+        "peak": "-15.84",
+        "range": "0.40"
+      }
+    },
+    "loud": {
+      "ms": 4,
+      "input": {
+        "lufs": "-9.05",
+        "peak": "-9.01",
+        "range": "0.00"
+      },
+      "output": {
+        "lufs": "-16.03",
+        "peak": "-9.06",
+        "range": "0.20"
+      },
+      "opus": {
+        "lufs": "-16.04",
+        "peak": "-9.31",
+        "range": "0.10"
+      }
+    },
+    "intro": {
+      "ms": 7,
+      "input": {
+        "lufs": "-19.13",
+        "peak": "-19.01",
+        "range": "1.80"
+      },
+      "output": {
+        "lufs": "-16.28",
+        "peak": "-16.00",
+        "range": "2.30"
+      },
+      "opus": {
+        "lufs": "-16.28",
+        "peak": "-15.84",
+        "range": "2.40"
+      }
+    }
+  },
+  "simulated": [
+    {
+      "enabled": false,
+      "seconds": 15,
+      "streams": 4,
+      "cpuMs": 890,
+      "rssMb": 51,
+      "minPackets": 750,
+      "firstPacketMs": 1,
+      "maxGapMs": 33
+    },
+    {
+      "enabled": true,
+      "seconds": 15,
+      "streams": 4,
+      "cpuMs": 782,
+      "rssMb": 52,
+      "minPackets": 750,
+      "firstPacketMs": 31,
+      "maxGapMs": 33
+    },
+    {
+      "enabled": true,
+      "seconds": 15,
+      "streams": 4,
+      "cpuMs": 593,
+      "rssMb": 52,
+      "minPackets": 750,
+      "firstPacketMs": 30,
+      "maxGapMs": 33
+    },
+    {
+      "enabled": false,
+      "seconds": 15,
+      "streams": 4,
+      "cpuMs": 703,
+      "rssMb": 53,
+      "minPackets": 750,
+      "firstPacketMs": 1,
+      "maxGapMs": 39
+    }
+  ]
+}

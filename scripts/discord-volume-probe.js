@@ -18,12 +18,34 @@ const { StreamRelay } = require('../src/music/relay');
 const { YouTubePlugin } = require('../src/music/plugins');
 
 const ffmpeg = config.ffmpegPath || require('ffmpeg-static') || 'ffmpeg';
-const candidateFilter = 'dynaudnorm=framelen=20:gausssize=3:targetrms=0.16:peak=0.75:maxgain=16,alimiter=limit=0.75:level=false:attack=1';
+const { levelStream } = require('../src/music/playback-leveling');
 const useCandidate = process.env.BENCH_CANDIDATE === '1';
 const useRelay = process.env.BENCH_RELAY === '1';
 const useYouTube = process.env.BENCH_YOUTUBE === '1';
 const selectedCase = process.env.BENCH_CASE || null;
 const musicFile = process.env.BENCH_MUSIC_FILE || null;
+const outgoing = process.env.BENCH_OUTGOING === '1';
+
+async function measureOutgoing(packets) {
+    const { Decoder } = require('prism-media').opus;
+    const decoder = new Decoder({ rate: 48000, channels: 2, frameSize: 960 });
+    const chunks = [];
+    decoder.on('data', chunk => chunks.push(chunk));
+    const finished = once(decoder, 'end');
+    for (const packet of packets) decoder.write(packet);
+    decoder.end();
+    await finished;
+    const child = spawn(ffmpeg, ['-hide_banner', '-nostats', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', '-',
+        '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], { windowsHide: true });
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.stdin.end(Buffer.concat(chunks));
+    const [code] = await once(child, 'close');
+    if (code !== 0) throw new Error('Outgoing audio analysis failed');
+    const stats = JSON.parse(stderr.match(/\{\s*"input_i"[\s\S]*?\}/)[0]);
+    return { lufs: stats.input_i, peak: stats.input_tp, range: stats.input_lra };
+}
+
 const cases = [
     { name: 'quiet', peak: -30 },
     { name: 'normal', peak: -16 },
@@ -53,9 +75,10 @@ async function playOne(player, url, name) {
     const stream = new DisTubeStream(url, {
         ffmpeg: {
             path: ffmpeg,
-            args: { global: { benchmark: true }, input: { reconnect: 1, reconnect_streamed: 1, reconnect_delay_max: 5, seekable: useRelay || useYouTube ? 0 : null }, output: useCandidate ? { af: candidateFilter } : {} },
+            args: { global: { benchmark: true }, input: { reconnect: 1, reconnect_streamed: 1, reconnect_delay_max: 5, seekable: useRelay || useYouTube ? 0 : null }, output: {} },
         },
     });
+    if (useCandidate && !levelStream(stream)) throw new Error('Could not install leveler');
     const t0 = performance.now();
     const startedEpochMs = Date.now();
     const cpuStart = process.cpuUsage();
@@ -68,6 +91,7 @@ async function playOne(player, url, name) {
     let maxFrameGapMs = 0;
     let lastFrameAt = null;
     const errors = [];
+    const packets = [];
     stream.stream.once('data', () => { firstPcmMs = performance.now() - t0; });
     const read = stream.audioResource.read.bind(stream.audioResource);
     stream.audioResource.read = () => {
@@ -78,6 +102,7 @@ async function playOne(player, url, name) {
             if (lastFrameAt !== null) maxFrameGapMs = Math.max(maxFrameGapMs, now - lastFrameAt);
             lastFrameAt = now;
             opusPackets++;
+            if (outgoing) packets.push(Buffer.from(packet));
         }
         return packet;
     };
@@ -99,7 +124,8 @@ async function playOne(player, url, name) {
         await new Promise((resolve) => setTimeout(resolve, 100));
         const cpu = process.cpuUsage(cpuStart);
         const nodeCpuMs = (cpu.user + cpu.system) / 1000;
-        return { name, startedEpochMs, firstPcmMs, firstFrameMs, playingMs, playbackDurationMs: idleMs - playingMs, opusPackets, maxFrameGapMs, ffmpegCpuMs, nodeCpuMs, nodeRssMb: process.memoryUsage().rss / 1024 / 1024, errors };
+        const sent = outgoing ? await measureOutgoing(packets) : undefined;
+        return { name, sent, startedEpochMs, firstPcmMs, firstFrameMs, playingMs, playbackDurationMs: idleMs - playingMs, opusPackets, maxFrameGapMs, ffmpegCpuMs, nodeCpuMs, nodeRssMb: process.memoryUsage().rss / 1024 / 1024, errors };
     } finally {
         player.off('stateChange', onState);
         stream.kill();
@@ -133,14 +159,23 @@ async function main() {
         });
         server.listen(0, '127.0.0.1');
         await once(server, 'listening');
-        await client.login(config.discord.token);
-        await once(client, Events.ClientReady);
+        const ready = once(client, Events.ClientReady);
+        const token = outgoing ? process.env.VOLUME_CAPTURE_BOT_TOKEN : config.discord.token;
+        if (!token || (outgoing && token === config.discord.token)) throw new Error('Invalid test bot');
+        await client.login(token);
+        await ready;
         const guild = await client.guilds.fetch(config.discord.guildId);
+        if (guild.voiceStates.cache.get(client.user.id)?.channelId) throw new Error('Sender already in voice');
         const channels = await guild.channels.fetch();
         const channel = [...channels.values()].find((item) => item?.type === ChannelType.GuildVoice
-            && item.name === 'Tests' && (item.members.size === 0 || (process.env.BENCH_RECEIVER_PRESENT === '1' && item.members.size === 1 && [...item.members.values()].every((member) => member.user.bot)))
+            && item.name === 'Tests' && (item.members.size === 0 || (process.env.BENCH_RECEIVER_PRESENT === '1' && item.members.size === 1 && [...item.members.values()].every((member) => member.user.bot && member.id === process.env.BENCH_RECEIVER_ID)))
             && item.permissionsFor(client.user)?.has([PermissionFlagsBits.Connect, PermissionFlagsBits.Speak]));
         if (!channel) throw new Error('Empty accessible Tests voice channel not found');
+        client.on(Events.VoiceStateUpdate, (_, state) => {
+            if (state.channelId === channel.id && state.id !== client.user.id && state.id !== process.env.BENCH_RECEIVER_ID) {
+                connection?.destroy();
+            }
+        });
         connection = joinVoiceChannel({ channelId: channel.id, guildId: guild.id, adapterCreator: guild.voiceAdapterCreator, selfDeaf: true });
         await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
         const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Play } });

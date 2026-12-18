@@ -55,12 +55,12 @@ async function capture(label, token) {
     const wav = path.join(outputDir, `${prefix}-${label}.wav`);
     const senderFile = path.join(outputDir, `${prefix}-${label}-sender.json`);
     const receiver = run('discord-receiver-capture.js', [wav], {
-        VOLUME_CAPTURE_BOT_TOKEN: token, BENCH_CAPTURE_SECONDS: sampleFile ? '36' : '9',
+        VOLUME_CAPTURE_BOT_TOKEN: token, BENCH_CAPTURE_SECONDS: sampleFile ? '33' : caseName === 'youtube' ? '22' : '9',
     });
     try {
         await waitReady(receiver);
         const sender = run('discord-volume-probe.js', [], {
-            BENCH_CASE: caseName, BENCH_RELAY: '1', BENCH_RECEIVER_PRESENT: '1',
+            BENCH_CASE: caseName, BENCH_RELAY: '1', BENCH_RECEIVER_PRESENT: '1', BENCH_RECEIVER_ID: botId(token),
             BENCH_CANDIDATE: label === 'candidate' ? '1' : '0',
             BENCH_YOUTUBE: caseName === 'youtube' ? '1' : '0',
             BENCH_MUSIC_FILE: sampleFile ? path.join(root, 'data', 'volume-sources', sampleFile) : '',

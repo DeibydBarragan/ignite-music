@@ -40,6 +40,9 @@ async function main() {
         await ready;
         if (client.user.id === senderId) throw new Error('Capture bot must be different from the music bot');
         const guild = await client.guilds.fetch(config.discord.guildId);
+        if (guild.voiceStates.cache.get(senderId)?.channelId || guild.voiceStates.cache.get(client.user.id)?.channelId) {
+            throw new Error('Benchmark bot already in voice');
+        }
         const channels = await guild.channels.fetch();
         const channel = [...channels.values()].find((item) => item?.type === ChannelType.GuildVoice
             && item.name === 'Tests' && item.members.size === 0
