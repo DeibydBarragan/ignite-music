@@ -1,6 +1,6 @@
 # Fase 1: línea base de volumen y reproducción
 
-Fecha: 2026-11-28. Rama `feature/rust-migration`, HEAD `28e4eda8e760f0dd02df2c74cd0bc0284e8c186e`. El árbol tenía cambios previos ajenos a esta tarea; no se alteraron.
+Fecha: 2026-11-28. HEAD `28e4eda8e760f0dd02df2c74cd0bc0284e8c186e`. El árbol tenía cambios previos ajenos a esta tarea; no se alteraron.
 
 ## Alcance y ruta observada
 
@@ -52,7 +52,7 @@ Intenté además una pasada por `MusicManager` con un enlace directo local para 
 - No hay archivos de música reproducibles en el repositorio. Los 11 WAV encontrados están en `test/fixtures/` y son muestras cortas de voz usadas por pruebas Vosk/wake-word (PCM 16 kHz, mono). Una medición descriptiva con FFmpeg dio duraciones de 1,165–2,850 s, LUFS-I mínimo/mediana/máximo de −26,03/−20,16/−19,14 y true peak de −8,17 a −2,83 dBTP. Son voz/clip corto, no audio que haya pasado por el reproductor, así que no se mezclan con la tabla sintética ni se proponen como muestra musical.
 - Revisé de forma agregada los 265 CSV bajo `data/voice-logs/` (13.110 filas). Tienen campos de captura de voz, texto de comandos, estado y latencia de STT; la agregación encuentra 21 comandos `play` y 30 `enqueue`, pero no IDs de pista, fuente, stream, volumen, bytes de audio recibido, hora de inicio del reproductor ni eventos de corte. No sirven para reconstruir TTFA ni LUFS; no se copió texto de consulta ni identificadores al reporte.
 - Hay archivos locales bajo `data/history/` y `data/sessions/`, además del `.env` local. No inspeccioné el contenido ni leí secretos porque pueden representar estado de producción; el banco no los necesita.
-- `.env.test` y `.env.voice.test` no existen. La plantilla `.env.test.example` corresponde a la prueba manual Rust de recepción de voz. Para la prueba autorizada del servidor actual, el proceso cargó el token desde `.env` por medio de `src/config.js`; el valor no se mostró ni se guardó en los resultados.
+- `.env.test` y `.env.voice.test` no existen. Para la prueba autorizada del servidor actual, el proceso cargó el token desde `.env` por medio de `src/config.js`; el valor no se mostró ni se guardó en los resultados.
 
 ## Captura para el operador de prueba
 

@@ -16,7 +16,7 @@ const rows = require('./fixtures/supabase/top_songs_rpc.json');
 
 const guildId = '123456789012345678';
 
-test('ranking and fallback recommendations keep the same rank, count and date as Rust', async (t) => {
+test('ranking and fallback recommendations preserve rank, count and date', async (t) => {
     t.mock.method(supabase, 'rpc', async () => ({ data: rows, error: null }));
     const music = { distube: { getQueue: () => null } };
     const top = await discovery.topSongs(music, { guildId, timeframe: 'all' });

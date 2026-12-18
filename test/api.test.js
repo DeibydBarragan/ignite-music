@@ -132,7 +132,7 @@ test('the v1 router answers 401 problem+json without a valid bearer token', asyn
     }
 });
 
-test('GET player empty matches the shared TypeScript/Rust contract fixture', async () => {
+test('GET player empty matches the API contract fixture', async () => {
     const fixture = JSON.parse(require('node:fs').readFileSync(
         require('node:path').join(__dirname, 'fixtures/api-contract/player-empty.json'), 'utf8',
     ));
@@ -149,7 +149,7 @@ test('GET player empty matches the shared TypeScript/Rust contract fixture', asy
     }
 });
 
-test('invalid player guild uses the shared TypeScript/Rust problem status and code', async () => {
+test('invalid player guild uses the documented problem status and code', async () => {
     const expected = JSON.parse(require('node:fs').readFileSync(
         require('node:path').join(__dirname, 'fixtures/api-contract/invalid-snowflake.json'), 'utf8',
     ));
@@ -164,7 +164,7 @@ test('invalid player guild uses the shared TypeScript/Rust problem status and co
     }
 });
 
-test('queue clear response and missing-queue problem match shared Rust fixtures', async () => {
+test('queue clear response and missing-queue problem match API fixtures', async () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const fixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, `fixtures/api-contract/${name}.json`), 'utf8'));
@@ -189,7 +189,7 @@ test('queue clear response and missing-queue problem match shared Rust fixtures'
     }
 });
 
-test('queue remove, reorder and undo responses match shared Rust fixtures', async () => {
+test('queue remove, reorder and undo responses match API fixtures', async () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const fixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, `fixtures/api-contract/${name}.json`), 'utf8'));
@@ -340,7 +340,7 @@ test('GET events streams the initial snapshot and later published syncs', async 
     }
 });
 
-test('player controls share response bodies and ordered SSE snapshots with Rust', async () => {
+test('player controls return the expected response bodies and ordered SSE snapshots', async () => {
     const player = require('../src/api/v1/ops/player');
     const { t } = require('../src/core/i18n');
     const cases = require('./fixtures/api-contract/player-controls.json');
@@ -362,7 +362,7 @@ test('player controls share response bodies and ordered SSE snapshots with Rust'
     const music = {
         distube: { getQueue: () => queue },
         state: () => ({}),
-        sessions: { save: async () => {} },
+        sessions: { save: async (savedQueue) => assert.equal(savedQueue, queue) },
         translator: () => (key, vars) => t('en', key, vars),
         publishSync: (guildId) => getSseHub().publish(guildId, 'player.sync', player.state(music, { guildId })),
     };
@@ -491,7 +491,7 @@ test('paged searches share playlist aliases, reject mismatched cursors and keep 
     }
 });
 
-test('discovery query validation and normalization match the Rust API contract', async () => {
+test('discovery query validation and normalization match the API contract', async () => {
     const api = await startApi(async (_op, payload) => ({ query: payload.q, results: [] }));
     try {
         const invalidUrls = [

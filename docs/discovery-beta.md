@@ -2,7 +2,7 @@
 
 La búsqueda clásica conserva su formato. Para solicitar páginas, enviar `paged=1` y reutilizar los parámetros de la primera petición junto con el nuevo `cursor`. Los cursores caducan a los 15 minutos y pueden perderse antes por reinicios o expulsión de caché. Ante un 410, iniciar otra búsqueda. El contrato de cada ruta figura en [OpenAPI](../openapi.yaml).
 
-El panel debe admitir una respuesta clásica sin cursor y ocultar el filtro de artistas si el servicio carece de la ruta de búsqueda de artistas. Un fallo temporal del proveedor permite reintentar. La ausencia de una lista Presenting identificable se representa con `null`. El servicio en Rust queda fuera de esta beta.
+El panel debe admitir una respuesta clásica sin cursor y ocultar el filtro de artistas si el servicio carece de la ruta de búsqueda de artistas. Un fallo temporal del proveedor permite reintentar. La ausencia de una lista Presenting identificable se representa con `null`.
 
 ## Reproducir la comparación local
 

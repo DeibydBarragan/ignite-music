@@ -45,7 +45,7 @@ test('play selects the caller channel and preserves the resolved song response',
     assert.deepEqual(result, playSuccess);
 });
 
-test('active player state matches the shared Rust/TypeScript contract fixture', () => {
+test('active player state matches the API contract fixture', () => {
     const expected = JSON.parse(require('node:fs').readFileSync(
         require('node:path').join(__dirname, 'fixtures/api-contract/player-active.json'), 'utf8',
     ));
@@ -68,7 +68,7 @@ test('active player state matches the shared Rust/TypeScript contract fixture', 
     assert.deepEqual(result, expected);
 });
 
-test('player control validation errors match shared Rust fixtures', async () => {
+test('player control validation errors match API fixtures', async () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const fixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, `fixtures/api-contract/${name}.json`), 'utf8'));

@@ -113,7 +113,7 @@ paths:
         '502': { $ref: '#/components/responses/Problem' }
         '504': { $ref: '#/components/responses/Problem' }
         '500':
-          description: The Rust voice driver failed to start playback.
+          description: The player failed to start playback.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -151,7 +151,7 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409':
-          description: The Rust voice driver rejected a playback control.
+          description: The player rejected a playback control.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

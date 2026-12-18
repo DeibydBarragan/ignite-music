@@ -36,7 +36,7 @@ foreach ($caseName in @('music_violin','music_piano')) {
 node scripts/volume-music-summary.js
 ```
 
-El banco requiere `.env` del bot oficial y `../pruebas-f7/tokens.env` con `TEST_DISCORD_TOKEN_RUST`, o una ruta alternativa en `BENCH_TOKENS_FILE`. Nunca se imprimen los tokens. Para obtener TTFA audible se necesita un cliente de Discord con dispositivo de captura de su salida; para el criterio de CPU bajo carga se necesita muestrear shard y FFmpeg cada segundo durante sesiones concurrentes.
+El banco usa el `.env` del bot oficial y `VOLUME_CAPTURE_BOT_TOKEN` para el receptor. Para reutilizar un archivo privado, indicar su ruta en `BENCH_TOKENS_FILE` y el nombre de la variable del receptor en `BENCH_TOKEN_KEY`. Nunca se imprimen los tokens. Para medir el tiempo hasta el primer audio audible se necesita un cliente de Discord con captura de salida. Para medir CPU bajo carga se necesita muestrear el shard y FFmpeg cada segundo durante sesiones concurrentes.
 
 ## Verificación
 

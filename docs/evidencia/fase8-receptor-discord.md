@@ -26,7 +26,7 @@ No se probó Spotify porque sus credenciales no están configuradas, ni directo 
 
 ## Repetición
 
-Con `.env` del bot oficial y un segundo bot autorizado en `Tests`, conservar `TEST_DISCORD_TOKEN_RUST` en `../pruebas-f7/tokens.env` o pasar la ruta con `BENCH_TOKENS_FILE`. El script verifica que el token corresponda a otra aplicación. No imprimir ni copiar credenciales. Ejecutar desde la raíz, con el canal libre:
+Con el bot oficial configurado en `.env` y un segundo bot autorizado en `Tests`, usar `VOLUME_CAPTURE_BOT_TOKEN` para el receptor. También se puede indicar un archivo privado con `BENCH_TOKENS_FILE` y el nombre de su variable con `BENCH_TOKEN_KEY`. El script verifica que el token corresponda a otra aplicación. Evitar imprimir o copiar credenciales. Ejecutar desde la raíz con el canal libre.
 
 ```powershell
 node scripts/volume-paired-benchmark.js quiet

@@ -9,7 +9,7 @@ const { voiceSettingsStore } = require('../src/voice/settings-store');
 const { schemas } = require('../src/api/middleware/validate');
 const { register } = require('../src/api/v1/ops/voice');
 
-test('real voice.get operation matches the shared Rust default-settings contract', async () => {
+test('real voice.get operation matches the default voice settings contract', async () => {
     const expected = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/api-contract/voice-settings-default.json'), 'utf8'));
     const previousSupabase = voiceSettingsStore.supabase;
     voiceSettingsStore.supabase = null;

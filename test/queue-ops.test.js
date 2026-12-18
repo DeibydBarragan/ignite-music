@@ -54,7 +54,7 @@ function isApiError(status, code) {
     };
 }
 
-test('real queue operations satisfy the shared Rust contract', async () => {
+test('real queue operations satisfy the queue API contract', async () => {
     const songs = [fakeSong(1), fakeSong(2, { trackId: 'track_id_test_2' }), fakeSong(3), fakeSong(4)];
     const { music, queue } = fakeMusic(songs);
     const removedIndex = await queueOps.removeIndex(music, { guildId: ids.guild, index: 2 });
@@ -64,7 +64,7 @@ test('real queue operations satisfy the shared Rust contract', async () => {
     assert.deepEqual(queue.songs.map((s) => s.name), ['Song 1', 'Song 4']);
 });
 
-test('real order and undo operations satisfy the shared Rust contract', async () => {
+test('real order and undo operations satisfy the queue API contract', async () => {
     const songs = [fakeSong(1), fakeSong(2, { trackId: 'track-2' }), fakeSong(3, { trackId: 'track-3' }), fakeSong(4, { trackId: 'track-4' })];
     const { music, queue } = fakeMusic(songs);
     const ordered = await queueOps.order(music, { guildId: ids.guild, trackId: 'track-4', to: 1 });

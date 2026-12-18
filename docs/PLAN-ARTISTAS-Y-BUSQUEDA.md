@@ -1,6 +1,6 @@
 # Perfiles de artistas y búsqueda con desplazamiento infinito
 
-**Estado** · Fases 1 a 5 implementadas localmente el 17 de diciembre de 2026. El panel ya permite recorrer perfiles, álbumes y resultados paginados con la API Node. Quedan pendientes las comprobaciones de lanzamiento y la publicación. Los paquetes de escritorio y Rust siguen con la búsqueda anterior.
+**Estado** · El panel permite recorrer perfiles, álbumes y resultados paginados con la API de Node. La fase 6 documenta la beta de escritorio, la vista previa del panel y las comprobaciones pendientes.
 
 ## Experiencia propuesta
 
@@ -212,7 +212,7 @@ npx --no-install playwright test e2e/music-artists.spec.ts e2e/10-music-search.s
 | API Node | Ampliar `test/discovery-ops.test.js`, `test/api.test.js`, `test/openapi.test.js` y ejemplos de contrato. Ejecutar `npm run check`, `npm run lint`, `npm run typecheck` y `npm test` sin depender de servicios reales. |
 | Panel | Probar cancelaciones, cambio rápido de filtro, favoritos repetidos, cursor caducado, respuestas vacías y errores en segunda página. Ampliar `e2e/10-music-search.spec.ts` y añadir el recorrido del perfil. Ejecutar typecheck, lint, pruebas unitarias y `npm run test:e2e`. |
 | Rendimiento | Medir tiempo hasta la primera tanda y las siguientes, solicitudes por búsqueda, duplicados y uso de memoria. Comparar el percentil 95 de la primera tanda con la versión actual en iguales condiciones. Objetivo inicial de regresión máxima del 10 %. |
-| Compatibilidad | Probar el paquete de escritorio que incluye Node. Si se usa Rust, validar el mismo contrato en `rust/crates/bot/src/api/rutas/descubrimiento.rs` antes de habilitarlo allí. Mantener el comportamiento anterior donde falten capacidades. |
+| Compatibilidad | Probar el paquete de escritorio que incluye Node. Mantener el comportamiento anterior donde falten capacidades. |
 
 Publicar primero la API compatible. Activar después el desplazamiento infinito y, por separado, los perfiles. Registrar tiempos, errores y páginas por sesión sin consultas personales ni cursores. Si falla el proveedor de artistas, desactivar solo los perfiles. Si falla la paginación, volver a la búsqueda inicial conservando los clientes antiguos.
 
@@ -220,7 +220,7 @@ Publicar primero la API compatible. Activar después el desplazamiento infinito 
 
 ### Registro de la fase 6 · Entrega de prueba
 
-Los dos repositorios tienen ramas independientes `codex/discovery-phase6`. La del bot parte de la beta anterior de Node y la del panel de su rama principal. Los cambios locales de normalización, recuperación de reproducción y migración a Rust quedaron fuera de estos commits.
+Los dos repositorios tienen ramas independientes `codex/discovery-phase6`. La del bot parte de la beta anterior de Node y la del panel de su rama principal. Los cambios locales de normalización y recuperación de reproducción quedaron fuera de estos commits.
 
 - **Bot** · [bbfe09f](https://github.com/DeibydBarragan/ignite-music/commit/bbfe09fe102ddf270508a33cd9e5c262047d8f98). Sintaxis de 180 archivos, lint y tipos correctos. Pasaron 260 pruebas y se omitieron 7 en Windows. El panel aceptó los 14 ejemplos del contrato. Con el Node portátil de escritorio pasaron 22 pruebas de catálogo, álbumes y paginación.
 - **Panel** · [79075f0](https://github.com/DeibydBarragan/ignite-frontend/commit/79075f03300990536ea5424998e1a2ee8ec8d51f). Pasaron tipos, lint, compilación, 119 pruebas unitarias y 45 de Chromium. Los recorridos de navegador con servicios simulados incluyen reintentar tras el rechazo de un álbum por falta de espacio.

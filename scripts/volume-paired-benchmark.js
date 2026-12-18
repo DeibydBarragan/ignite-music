@@ -9,7 +9,7 @@ const config = require('../src/config');
 
 const root = path.resolve(__dirname, '..');
 const outputDir = path.join(root, 'data', 'volume-captures');
-const tokensFile = process.env.BENCH_TOKENS_FILE || path.resolve(root, '..', 'pruebas-f7', 'tokens.env');
+const tokensFile = process.env.BENCH_TOKENS_FILE;
 const caseName = process.argv[2] || process.env.BENCH_CASE || 'normal';
 const repetition = Number(process.argv[3] || 1);
 const sampleFile = { music_violin: 'jazz-violin.ogg', music_piano: 'brahms-waltz.ogg' }[caseName];
@@ -81,8 +81,11 @@ async function main() {
     if (!config.discord.token || !config.discord.clientId || !config.discord.guildId) throw new Error('Official bot config is incomplete');
     if (!['quiet', 'normal', 'loud', 'leading_silence', 'youtube', 'music_violin', 'music_piano'].includes(caseName)) throw new Error('Unsupported BENCH_CASE');
     if (!Number.isInteger(repetition) || repetition < 1 || repetition > 100) throw new Error('Invalid repetition');
-    const tokens = dotenv.parse(await fs.readFile(tokensFile));
-    const token = process.env.VOLUME_CAPTURE_BOT_TOKEN || tokens.TEST_DISCORD_TOKEN_RUST;
+    let token = process.env.VOLUME_CAPTURE_BOT_TOKEN;
+    if (!token && tokensFile) {
+        const tokens = dotenv.parse(await fs.readFile(tokensFile));
+        token = tokens[process.env.BENCH_TOKEN_KEY || 'VOLUME_CAPTURE_BOT_TOKEN'];
+    }
     if (!token || !/^\d{17,20}$/.test(botId(token)) || botId(token) === config.discord.clientId) {
         throw new Error('A distinct test bot token is required');
     }
