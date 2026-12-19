@@ -18,6 +18,7 @@ const panel = require('./panel');
 const playback = require('./playback');
 const presence = require('./presence');
 const sessionsRestore = require('./sessions-restore');
+const playHistory = require('./play-history');
 const { bindDisTubeEvents, resolveFfmpeg } = require('./events');
 const log = require('../core/logger').createLogger('music');
 
@@ -171,12 +172,11 @@ class MusicManager {
     saveAllSessions() { return sessionsRestore.saveAllSessions(this); }
     restoreSessions() { return sessionsRestore.restoreSessions(this); }
 
-    /**
-     * Save every queue and disconnect cleanly (SIGINT/SIGTERM).
-     */
+    // Save every queue and disconnect cleanly (SIGINT/SIGTERM).
     async shutdown() {
         await this.saveAllSessions().catch((error) => log.warn('Could not save sessions on shutdown:', error.message));
         this.shuttingDown = true;
+        for (const queue of this.distube.queues?.collection?.values() || []) playHistory.end(queue, 'shutdown');
         clearInterval(this.saveTimer);
         await this.sessions.drain();
         for (const state of this.guilds.values()) {
@@ -192,6 +192,7 @@ class MusicManager {
                 // already gone
             }
         }
+        await playHistory.drain();
     }
 }
 

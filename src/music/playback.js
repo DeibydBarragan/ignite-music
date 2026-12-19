@@ -139,7 +139,9 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
         if (current && !current.textChannel && textChannel) current.textChannel = textChannel;
         if (skip && !started && current && current.songs.length > 1) {
             try {
+                const replaced = current.songs[0];
                 await current.skip();
+                require('./play-history').end(current, 'skip', replaced);
             } catch (e) {
                 log.warn(`Skip after play error: ${e.message}`);
             }

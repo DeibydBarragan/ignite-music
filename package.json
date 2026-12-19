@@ -1,6 +1,6 @@
 {
   "name": "musicbot",
-  "version": "17.0.1-beta.6",
+  "version": "17.0.1-beta.7",
   "description": "Fast, shard-ready Discord music bot built on discord.js v14 and DisTube v5 with Components V2 controls",
   "main": "index.js",
   "type": "commonjs",

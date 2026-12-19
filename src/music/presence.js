@@ -6,6 +6,7 @@
  */
 
 const config = require('../config');
+const history = require('./play-history');
 
 function clearLeave(state) {
     clearTimeout(state.leave);
@@ -47,9 +48,10 @@ function listenerCount(manager, guild, channelId = guild.members.me?.voice?.chan
 async function handleVoiceStateUpdate(manager, oldState, newState) {
     const guild = newState.guild || oldState.guild;
     const botChannelId = guild.members.me?.voice?.channelId;
+    const queue = manager.getQueue(guild.id);
+    history.presence(queue);
     if (!botChannelId) return;
 
-    const queue = manager.getQueue(guild.id);
     const state = manager.state(guild.id);
     const listeners = listenerCount(manager, guild, botChannelId);
 
@@ -62,6 +64,7 @@ async function handleVoiceStateUpdate(manager, oldState, newState) {
             if (current) {
                 state.pausedForEmpty = false;
                 await manager.endPanel(guild.id, { titleKey: 'musicmanager.playback_ended', descriptionKey: 'ui.left_empty' });
+                history.end(current, 'empty');
                 await current.stop().catch(() => undefined);
             }
             state.disconnectReason = 'inactivity_empty';

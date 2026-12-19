@@ -70,37 +70,42 @@ function getExcludedDates() {
     return [...excludedDates];
 }
 
-/**
- * Record a song playback event in both Supabase and local store.
- */
-async function recordPlay(guildId, song) {
-    if (!guildId || !song) return;
-
+function playRow(guildId, song, playback) {
     const user = resolveRequester(song);
-    const devActive = Boolean(song.metadata?.devMode) || (user?.id && isDevMode(user.id));
-    if (devActive) {
-        log.info(`[Dev Mode] Skipping database save for song "${song.name || 'Desconocido'}" requested by ${user?.id || 'unknown'}`);
-        return;
-    }
-
-    const record = {
+    if (song.metadata?.devMode || (user?.id && isDevMode(user.id))) return null;
+    const automated = song.autoplay || song.member?.user?.bot || user?.bot;
+    const requester = automated ? null : user;
+    const channelId = String(song.uploader?.url || '').match(/\/channel\/(UC[\w-]{22})(?:[/?#]|$)/)?.[1];
+    return {
         guild_id: String(guildId),
         song_id: String(song.id || song.url || ''),
         title: String(song.name || 'Desconocido'),
         artist: String(song.uploader?.name || 'Desconocido'),
         album_art: song.thumbnail || null,
         url: String(song.url || ''),
-        duration: Number(song.duration) || 0,
+        duration: Math.max(0, Math.floor(Number(song.duration) || 0)),
         source: String(song.source || 'youtube'),
-        user_id: user?.id ? String(user.id) : null,
-        username: user ? requesterName(song, user) : null,
-        played_at: new Date().toISOString(),
+        user_id: requester?.id ? String(requester.id) : null,
+        username: requester ? requesterName(song, requester) : null,
+        played_at: playback.played_at || new Date().toISOString(),
+        ...playback,
+        play_kind: automated ? 'autoplay' : requester?.id ? 'request' : 'unknown',
+        artist_key: channelId ? 'youtube:' + channelId : null,
     };
+}
+
+async function recordPlay(guildId, song, playback = {}) {
+    if (!guildId || !song) return;
+    const record = playRow(guildId, song, playback);
+    if (!record) return;
 
     // 1. Save to local storage cache for instant offline reliability
     try {
+        await historyStore.initialize();
         const list = historyStore.get(guildId) || [];
-        list.unshift(record);
+        const at = record.id ? list.findIndex(row => row.id === record.id) : -1;
+        if (at === -1) list.unshift(record);
+        else list[at] = record;
         if (list.length > MAX_LOCAL_HISTORY) list.length = MAX_LOCAL_HISTORY;
         await historyStore.set(guildId, list);
         ensureExclusionsWatcher();
@@ -111,7 +116,12 @@ async function recordPlay(guildId, song) {
     // 2. Save to Supabase (persistent database)
     if (supabase) {
         try {
-            const { error } = await supabase.from('song_plays').insert(record);
+            let { error } = await supabase.from('song_plays').upsert(record, { onConflict: 'id' });
+            if (error && ['PGRST204', '42703'].includes(error.code)) {
+                const legacy = { ...record };
+                for (const field of ['artist_key', 'play_kind', 'ended_at', 'end_reason', 'emitted_ms', 'audience_ms']) delete legacy[field];
+                ({ error } = await supabase.from('song_plays').upsert(legacy, { onConflict: 'id', ignoreDuplicates: true }));
+            }
             if (error) {
                 log.debug(`Supabase song_plays insert skipped/error: ${error.message}`);
             }
@@ -122,6 +132,7 @@ async function recordPlay(guildId, song) {
 }
 
 module.exports = {
+    playRow,
     recordPlay,
     loadExclusions,
     isExcludedPlay,

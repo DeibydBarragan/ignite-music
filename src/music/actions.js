@@ -4,6 +4,7 @@ const { RepeatMode, DisTubeError } = require('distube');
 const config = require('../config');
 const { formatDuration } = require('../core/format');
 const { FILTERS, FILTER_LABELS } = require('./filters');
+const playHistory = require('./play-history');
 
 /**
  * Playback actions shared by slash commands and panel controls.
@@ -50,13 +51,16 @@ async function skip(queue, t) {
     if (queue.songs.length <= 1 && !queue.autoplay) return result(false, t('buttonhandler.no_songs_to_skip'));
     const current = queue.songs[0];
     await queue.skip();
+    playHistory.end(queue, 'skip', current);
     await ensureResumed(queue);
     return result(true, `${t('buttonhandler.song_skipped_title')}: **${current?.name ?? ''}**`);
 }
 
 async function previous(queue, t) {
     if (!queue.previousSongs.length) return result(false, t('buttonhandler.no_previous_song'));
+    const current = queue.songs[0];
     await queue.previous();
+    playHistory.end(queue, 'previous', current);
     await ensureResumed(queue);
     return result(true, t('buttonhandler.moved_to_previous'));
 }
@@ -145,7 +149,9 @@ async function jump(queue, t, position) {
     if (!Number.isInteger(position) || position < 1 || position >= queue.songs.length) {
         return result(false, t('ui.invalid_position', { position }));
     }
+    const current = queue.songs[0];
     const song = await queue.jump(position);
+    playHistory.end(queue, 'jump', current);
     await ensureResumed(queue);
     return result(true, t('ui.jumped', { title: song.name }));
 }

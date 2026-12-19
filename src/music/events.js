@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const { Events: DisTubeEvents } = require('distube');
 const config = require('../config');
 const views = require('../ui/views');
-const history = require('./history');
+const history = require('./play-history');
 const panel = require('./panel');
 const presence = require('./presence');
 const { installPlaybackLeveling } = require('./playback-leveling');
@@ -136,9 +136,9 @@ function bindDisTubeEvents(manager) {
         manager.prefetchNext(queue);
         autoplayPrefetch.delete(queue.id);
         if (queue.autoplay && song) prefetchAutoplay(queue, song);
+        history.start(queue, song);
         if (!manager.shuttingDown) manager.sessions.save(queue).catch((error) => log.warn(`Could not save session ${queue.id}: ${error.message}`));
         manager.publishSync(queue.id);
-        history.recordPlay(queue.id, song).catch((err) => log.debug(`History record error: ${err.message}`));
 
         attachVoice(queue.id, queue.voice);
     });
@@ -166,7 +166,7 @@ function bindDisTubeEvents(manager) {
                 const msg = isEs ? `⚠️ La reproducción de **${song.name}** se interrumpió a los ${playedSeconds}s. Reanudando automáticamente...` : `⚠️ Playback of **${song.name}** was interrupted at ${playedSeconds}s. Resuming automatically...`;
                 queue.textChannel.send(views.notice(msg, { ephemeral: false })).catch(() => undefined);
             }
-        }
+        } else history.end(queue, wasPremature ? 'interrupted' : 'finished', song);
     });
 
     const onQueueChange = (queue) => manager.changed(queue);
@@ -180,12 +180,14 @@ function bindDisTubeEvents(manager) {
     });
 
     d.on(DisTubeEvents.DISCONNECT, (queue) => {
+        history.end(queue, manager.shuttingDown ? 'shutdown' : 'disconnect');
         voiceReceiver.detach(queue.id);
         manager.endPanel(queue.id, { titleKey: 'musicmanager.playback_ended' });
         manager.publishSync(queue.id);
     });
 
     d.on(DisTubeEvents.DELETE_QUEUE, (queue) => {
+        history.end(queue, manager.shuttingDown ? 'shutdown' : 'stop');
         voiceReceiver.detach(queue.id);
         const state = manager.state(queue.id);
         clearTimeout(state.empty);
@@ -202,6 +204,7 @@ function bindDisTubeEvents(manager) {
     });
 
     d.on(DisTubeEvents.ERROR, (error, queue, song) => {
+        if (queue && song) history.end(queue, 'error', song);
         // DisTube emits ERROR before deciding whether to stop an empty queue.
         // Add a prefetched candidate synchronously so its own handler continues
         // playback on the same voice queue instead of removing it.
@@ -210,6 +213,7 @@ function bindDisTubeEvents(manager) {
             && queue.autoplay && !queue.stopped && queue.songs.length === 0) {
             autoplayPrefetch.delete(queue.id);
             try {
+                prefetched.candidate.autoplay = true;
                 queue.addToQueue(prefetched.candidate);
                 log.info(`[${queue.id}] Recovered playback error with prefetched autoplay track "${prefetched.candidate.name}"`);
             } catch (prefetchError) {

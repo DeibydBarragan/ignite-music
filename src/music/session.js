@@ -3,6 +3,7 @@
 const path = require('node:path');
 const { Song } = require('distube');
 const config = require('../config');
+const history = require('./play-history');
 const { JsonStore } = require('../core/store');
 const { resolveRequester, requesterName } = require('../core/user');
 
@@ -47,12 +48,14 @@ class SessionStore {
                     : (user.avatar || null),
                 bot: isBot,
             } : null),
-            autoplay: isBot,
+            autoplay: isBot || Boolean(song.autoplay),
+            devMode: Boolean(song.metadata?.devMode),
         };
     }
 
     serialize(queue) {
         return {
+            playback: this.pluginKey(queue.songs[0]?.plugin) && queue.songs[0]?.url ? history.checkpoint(queue) : undefined,
             voiceChannelId: queue.voiceChannel?.id || queue.voice?.channelId || null,
             textChannelId: queue.textChannel?.id || null,
             songs: queue.songs.slice(0, config.bot.maxQueueSize).map((song) => this.serializeSong(song)).filter((song) => song.plugin && song.url),
@@ -103,7 +106,7 @@ class SessionStore {
             .filter((item) => this.plugins[item.plugin])
             .map((item) => {
                 const member = item.autoplay ? me : guild.members.cache.get(item.requesterId);
-                return new Song({
+                const song = new Song({
                     plugin: this.plugins[item.plugin],
                     source: item.source || item.plugin,
                     playFromSource: item.playFromSource,
@@ -115,7 +118,9 @@ class SessionStore {
                     thumbnail: item.thumbnail,
                     uploader: item.uploader,
                     ageRestricted: item.ageRestricted,
-                }, { member: member || undefined, metadata: { requesterId: item.requesterId, requesterUser: item.requesterUser, guildId: guild.id } });
+                }, { member: member || undefined, metadata: { requesterId: item.requesterId, requesterUser: item.requesterUser, guildId: guild.id, devMode: item.devMode } });
+                if (item === data.songs[0]) history.restore(song, data.playback);
+                return song;
             });
     }
 
