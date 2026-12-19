@@ -17,6 +17,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Prepare native Opus for DisTube playback tests
+        run: npm rebuild @discordjs/opus
       - run: npm run check
       - run: npm run lint
       - run: npm run typecheck
