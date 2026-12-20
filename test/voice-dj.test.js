@@ -168,3 +168,59 @@ test('radio fails closed on permission denial, repeat or queue changes inside th
     await assert.rejects(enqueueSession(manager, payload), /VOICE_QUEUE_CHANGED/);
     assert.equal(queue.songs.length, 2);
 });
+
+test('personal radio verifies the Discord identity before fetching editor tracks', async () => {
+    const speaker = '111111111111111111';
+    const list = { name: 'Fiésta', url: 'ignite:id', tracks: [track(1), track(1), track(2, { source: 'spotify' })] };
+    const source = parsePlan('radio', 'mi lista fiesta');
+    const refs = ['foreign', 'mine'].map(owner_id => ({ owner_id, item_key: 'playlist:ignite:id', name: list.name }));
+    let payloads = 0;
+    const external = [];
+    const db = {
+        auth: { admin: { getUserById: async id => ({ data: { user: {
+            id, identities: [{ provider: id === 'mine' ? 'discord' : 'other', id: speaker }],
+        } } }) } },
+        from(table) { this.table = table; this.filters = {}; return this; },
+        select(fields) { this.fields = fields; return this; },
+        eq(key, value) { this.filters[key] = value; return this; },
+        order() { return this; }, like() { return this; }, ilike() { return this; },
+        limit() {
+            if (this.table === 'user_playlists') {
+                assert.equal(this.filters.user_id, speaker);
+                return { data: external };
+            }
+            assert.equal(this.table, 'favorite_playlists');
+            assert.doesNotMatch(this.fields, /(^|,)payload(,|$)/);
+            return { data: refs };
+        },
+        maybeSingle() {
+            assert.equal(this.fields, 'payload');
+            assert.deepEqual(this.filters, { owner_id: 'mine', item_key: 'playlist:ignite:id' });
+            payloads++;
+            return { data: { payload: { kind: 'playlist', value: list } } };
+        },
+    };
+    assert.deepEqual(await library(source, speaker, db), [track(1).id]);
+    assert.equal(payloads, 1);
+    external.push({ name: 'fiesta', tracks: [track(8)] });
+    assert.deepEqual(await library(source, speaker, db), []);
+    list.url = 'ignite:changed';
+    await assert.rejects(library(source, speaker, db), /VOICE_LIBRARY_CHANGED/);
+    refs.push({ ...refs[1], item_key: 'playlist:ignite:other' });
+    await assert.rejects(library(source, speaker, db), /VOICE_AMBIGUOUS_PLAYLIST/);
+    db.auth.admin.getUserById = async () => ({ error: true });
+    await assert.rejects(library(source, speaker, db), /VOICE_LIBRARY_UNAVAILABLE/);
+    assert.equal(payloads, 3);
+});
+
+test('DJ stops resolving further batches once the queue changes', async () => {
+    const { manager } = setup();
+    let calls = 0;
+    const resolve = manager.youtube.resolve;
+    manager.youtube.resolve = url => { calls++; return resolve(url); };
+    const choices = { pool: [track(1), track(2), track(3), track(4)] };
+    await assert.rejects(resolvePlan(manager.youtube, {}, {}, choices, 8, Date.now() + 5000, () => {
+        if (calls) throw Error('VOICE_QUEUE_CHANGED');
+    }), /VOICE_QUEUE_CHANGED/);
+    assert.equal(calls, 2);
+});

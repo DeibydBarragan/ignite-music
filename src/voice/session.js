@@ -51,7 +51,7 @@ async function candidates(youtube, guildId, plan, current, ids, rank) {
 }
 
 // Resolve the actual audio format before touching playback. Two concurrent lookups at most.
-async function resolvePlan(youtube, options, plan, candidates, capacity, deadline) {
+async function resolvePlan(youtube, options, plan, candidates, capacity, deadline, validate = () => {}) {
     const { first, last, pool } = candidates;
     if (!pool || (plan.calm && !last) || (first && first.id === last?.id)) return [];
     const seen = new Set();
@@ -69,6 +69,7 @@ async function resolvePlan(youtube, options, plan, candidates, capacity, deadlin
     const target = plan.seconds || Infinity;
     for (let i = 0; i < pool.length && songs.length < limit && total < target && seen.size < 40; i += 2) {
         if (Date.now() > deadline) return [];
+        validate();
         const batch = pool.slice(i, i + 2).filter(item => total + item.duration <= target * 1.1);
         for (const song of await Promise.all(batch.map(resolve))) {
             if (!song || songs.length >= limit || total >= target || total + song.duration > target * 1.1) continue;
@@ -103,7 +104,7 @@ async function enqueueSession(manager, { member, channelId, guildId, commandId, 
         const ranked = ranker(plan, queue, rows, ids);
         const pool = await candidates(manager.youtube, guildId, plan, snapshot.songs[0], ids, ranked);
         validateQueue();
-        const songs = await resolvePlan(manager.youtube, { member, metadata: { guildId } }, plan, pool, capacity, deadline);
+        const songs = await resolvePlan(manager.youtube, { member, metadata: { guildId } }, plan, pool, capacity, deadline, validateQueue);
         if (!songs.length) throw Error('VOICE_NO_MATCH');
         validateQueue();
         const albumPlaylist = new Playlist({

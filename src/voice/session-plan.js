@@ -1,5 +1,6 @@
 'use strict';
 
+const { personalPlaylist } = require('./personal-playlist');
 const { supabase } = require('../core/supabase');
 const { score } = require('../music/smart-autoplay');
 const { normalizeText } = require('./wake-words');
@@ -43,6 +44,10 @@ async function library(plan, userId, db = supabase) {
         .eq('user_id', String(userId)).order('created_at', { ascending: false }).limit(100);
     if (error || !data) return [];
     const matches = playlist ? data.filter(row => normalizeText(row.name) === plan.name) : [];
+    if (playlist) {
+        const personal = await personalPlaylist(db, String(userId), plan.name);
+        if (personal) matches.push(personal);
+    }
     const rows = playlist ? (matches.length === 1 ? matches[0].tracks : []) : data;
     if (!Array.isArray(rows)) return [];
     return [...new Set(rows.filter(row => !row?.source || row.source === 'youtube').map(videoId).filter(validId))];

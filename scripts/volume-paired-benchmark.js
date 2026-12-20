@@ -61,7 +61,8 @@ async function capture(label, token) {
         await waitReady(receiver);
         const sender = run('discord-volume-probe.js', [], {
             BENCH_CASE: caseName, BENCH_RELAY: '1', BENCH_RECEIVER_PRESENT: '1', BENCH_RECEIVER_ID: botId(token),
-            BENCH_CANDIDATE: label === 'candidate' ? '1' : '0',
+            BENCH_CANDIDATE: label === 'candidate' || process.env.BENCH_COMPARE_INTRO === '1' ? '1' : '0',
+            BENCH_TRIM_INTRO: label === 'candidate' && process.env.BENCH_COMPARE_INTRO === '1' ? '1' : '0',
             BENCH_YOUTUBE: caseName === 'youtube' ? '1' : '0',
             BENCH_MUSIC_FILE: sampleFile ? path.join(root, 'data', 'volume-sources', sampleFile) : '',
         });

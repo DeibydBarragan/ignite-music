@@ -19,6 +19,7 @@ const { YouTubePlugin } = require('../src/music/plugins');
 
 const ffmpeg = config.ffmpegPath || require('ffmpeg-static') || 'ffmpeg';
 const { levelStream } = require('../src/music/playback-leveling');
+const { trimIntro } = require('../src/music/intro-trimmer');
 const useCandidate = process.env.BENCH_CANDIDATE === '1';
 const useRelay = process.env.BENCH_RELAY === '1';
 const useYouTube = process.env.BENCH_YOUTUBE === '1';
@@ -79,6 +80,11 @@ async function playOne(player, url, name) {
         },
     });
     if (useCandidate && !levelStream(stream)) throw new Error('Could not install leveler');
+    if (name === 'leading_silence' && process.env.BENCH_TRIM_INTRO === '1') {
+        if (!trimIntro(stream, { duration: 6 }, { enabled: true, minSeconds: 2, maxSeconds: 10, protect: true })) {
+            throw new Error('Could not install intro trimmer');
+        }
+    }
     const t0 = performance.now();
     const startedEpochMs = Date.now();
     const cpuStart = process.cpuUsage();
@@ -125,7 +131,7 @@ async function playOne(player, url, name) {
         const cpu = process.cpuUsage(cpuStart);
         const nodeCpuMs = (cpu.user + cpu.system) / 1000;
         const sent = outgoing ? await measureOutgoing(packets) : undefined;
-        return { name, sent, startedEpochMs, firstPcmMs, firstFrameMs, playingMs, playbackDurationMs: idleMs - playingMs, opusPackets, maxFrameGapMs, ffmpegCpuMs, nodeCpuMs, nodeRssMb: process.memoryUsage().rss / 1024 / 1024, errors };
+        return { name, sent, removedSeconds: stream.seekTime, startedEpochMs, firstPcmMs, firstFrameMs, playingMs, playbackDurationMs: idleMs - playingMs, opusPackets, maxFrameGapMs, ffmpegCpuMs, nodeCpuMs, nodeRssMb: process.memoryUsage().rss / 1024 / 1024, errors };
     } finally {
         player.off('stateChange', onState);
         stream.kill();
@@ -173,7 +179,8 @@ async function main() {
         if (!channel) throw new Error('Empty accessible Tests voice channel not found');
         client.on(Events.VoiceStateUpdate, (_, state) => {
             if (state.channelId === channel.id && state.id !== client.user.id && state.id !== process.env.BENCH_RECEIVER_ID) {
-                connection?.destroy();
+                if (connection?.state.status !== VoiceConnectionStatus.Destroyed) connection?.destroy();
+                connection = null;
             }
         });
         connection = joinVoiceChannel({ channelId: channel.id, guildId: guild.id, adapterCreator: guild.voiceAdapterCreator, selfDeaf: true });
@@ -189,11 +196,13 @@ async function main() {
             const url = await plugin.getStreamURL(song);
             results.push(await playOne(player, url, 'public_youtube_19s'));
         } else for (const item of musicFile ? [{ name: selectedCase }] : cases.filter((entry) => !selectedCase || entry.name === selectedCase)) {
+                if (!connection) throw Error('Tests no longer empty');
                 const source = `http://127.0.0.1:${server.address().port}/${musicFile ? 'music.ogg' : `${item.name}.wav`}`;
                 const url = useRelay ? await relay.register({ url: source }) : source;
                 if (useRelay) await relay.warm(url);
                 results.push(await playOne(player, url, item.name));
         }
+        if (!connection) throw Error('Tests no longer empty');
         process.stdout.write(`${JSON.stringify({ observedAt: new Date().toISOString(), voiceReady: true, channel: 'Tests', candidate: useCandidate, relay: useRelay, youtube: useYouTube, results }, null, 2)}\n`);
     } finally {
         connection?.destroy();

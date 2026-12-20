@@ -32,7 +32,7 @@ async function one(label, wav, senderFile) {
     return { label, ...loudness, ttfaReceivedMs: receiver.firstPacketEpochMs - run.startedEpochMs,
         receivedPackets: receiver.packetCount, maxPacketGapMs: receiver.maxPacketGapMs,
         gapsOver500Ms: receiver.gapsOver500Ms, decodeErrors: receiver.decodeErrors,
-        senderFrames: run.opusPackets, senderErrors: run.errors };
+        removedSeconds: run.removedSeconds ?? 0, senderFrames: run.opusPackets, senderErrors: run.errors };
 }
 
 async function main() {

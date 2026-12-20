@@ -88,7 +88,7 @@ async function transcribeAudio(wavBuffer, options = {}) {
     }
 
     const startTime = Date.now();
-    log.info({ keyPrefix: apiKey ? apiKey.slice(0, 7) : null, keyLen: apiKey ? apiKey.length : 0, model }, 'Sending Groq transcription request');
+    log.debug({ model }, 'Sending Groq transcription request');
 
     try {
         const response = await fetch(GROQ_API_URL, {
