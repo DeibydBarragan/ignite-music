@@ -195,5 +195,6 @@ function register(apiOps) {
     apiOps.register('guild.voiceStatus', voiceStatus);
     apiOps.register('guild.channels', channels);
     apiOps.register('playlist.resolve', resolvePlaylist);
+    apiOps.register('playlist.members', require('../playlist-studio').members);
 }
 module.exports = { register, suggest, search, searchPlaylists, recommendations, topSongs, voiceStatus, channels, resolvePlaylist };

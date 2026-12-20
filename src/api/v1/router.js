@@ -26,6 +26,7 @@ function createRouter(client) {
     playerRoutes.register(router, context);
     queueRoutes.register(router, context);
     discoveryRoutes.register(router, context);
+    require('./playlist-studio').register(router, context);
     voiceRoutes.register(router, context);
     devRoutes.register(router, context);
     clipRoutes.register(router, context);

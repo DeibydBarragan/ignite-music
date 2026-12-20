@@ -1,0 +1,7 @@
+{
+  "name": "@ignite/opus-tar",
+  "private": true,
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": { "tar8": "npm:tar@8.1.10" }
+}
