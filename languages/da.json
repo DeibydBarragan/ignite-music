@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Stem for at springe over · {votes}/{required}",
+    "LISTENER_REQUIRED": "Gå ind i bottens talekanal.",
+    "ADMIN_REQUIRED": "Kræver administratorrettigheder.",
+    "STALE": "Køen eller afstemningen er ændret. Opdater siden.",
+    "VOTE_REQUIRED": "Stem for at skifte sang.",
+    "SAVE_FAILED": "Kunne ikke gemme indstillinger."
+  },
   "language": {
     "name": "Dansk",
     "code": "da"

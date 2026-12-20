@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Für Überspringen stimmen · {votes}/{required}",
+    "LISTENER_REQUIRED": "Tritt dem Sprachkanal des Bots bei.",
+    "ADMIN_REQUIRED": "Administratorrechte erforderlich.",
+    "STALE": "Warteschlange oder Abstimmung geändert. Bitte aktualisieren.",
+    "VOTE_REQUIRED": "Stimme ab, um den Titel zu wechseln.",
+    "SAVE_FAILED": "Einstellungen konnten nicht gespeichert werden."
+  },
   "language": {
     "name": "Deutsch",
     "code": "de"

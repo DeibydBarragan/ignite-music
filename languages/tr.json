@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Geçmek için oy ver · {votes}/{required}",
+    "LISTENER_REQUIRED": "Botun ses kanalına katıl.",
+    "ADMIN_REQUIRED": "Yönetici izni gerekli.",
+    "STALE": "Sıra veya oylama değişti. Sayfayı yenile.",
+    "VOTE_REQUIRED": "Şarkıyı değiştirmek için oy ver.",
+    "SAVE_FAILED": "Ayarlar kaydedilemedi."
+  },
   "language": {
     "name": "Türkçe",
     "code": "tr"

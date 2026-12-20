@@ -34,7 +34,7 @@ function queueOf(music, guildId) {
     return queue;
 }
 
-async function removeIndex(music, { guildId, index }) {
+async function removeIndex(music, { guildId, userId, index }) {
     return music.withPlayLock(guildId, async () => {
         const queue = queueOf(music, guildId);
         const idx = Number(index);
@@ -42,56 +42,61 @@ async function removeIndex(music, { guildId, index }) {
             throw new ApiError(400, 'INVALID_INDEX', 'Invalid song queue index');
         }
         const [removed] = queue.songs.splice(idx, 1);
+        await music.social?.record(guildId, userId, 'remove');
         music.changed(queue);
         return { success: true, removed: removed ? serializeTrack(removed) : null };
     });
 }
 
-async function removeTrack(music, { guildId, trackId }) {
+async function removeTrack(music, { guildId, userId, trackId }) {
     return music.withPlayLock(guildId, async () => {
         const queue = queueOf(music, guildId);
         const idx = queue.songs.findIndex((song, i) => i > 0 && ensureTrackId(song) === trackId);
         if (idx < 1) throw new ApiError(404, 'TRACK_NOT_FOUND', 'No upcoming track with that trackId in this queue');
         const [removed] = queue.songs.splice(idx, 1);
+        await music.social?.record(guildId, userId, 'remove');
         music.changed(queue);
         return { success: true, removed: removed ? serializeTrack(removed) : null };
     });
 }
 
 /** Shared by move (from index) and order (resolved trackId). */
-async function moveInQueue(music, guildId, queue, from, to) {
+async function moveInQueue(music, guildId, queue, from, to, userId) {
     const outcome = actions.move(queue, music.translator(guildId), from, to);
     if (!outcome.ok) throw new ApiError(400, 'INVALID_MOVE', outcome.message);
     music.changed(queue);
+    await music.social?.record(guildId, userId, 'move');
     return { success: true, message: outcome.message };
 }
 
-async function move(music, { guildId, from, to }) {
+async function move(music, { guildId, userId, from, to }) {
     return music.withPlayLock(guildId, () => {
         const queue = queueOf(music, guildId);
-        return moveInQueue(music, guildId, queue, Number(from), Number(to));
+        return moveInQueue(music, guildId, queue, Number(from), Number(to), userId);
     });
 }
 
-async function order(music, { guildId, trackId, to }) {
+async function order(music, { guildId, userId, trackId, to }) {
     return music.withPlayLock(guildId, async () => {
         const queue = queueOf(music, guildId);
         const from = queue.songs.findIndex((song, i) => i > 0 && ensureTrackId(song) === trackId);
         if (from < 1) throw new ApiError(404, 'TRACK_NOT_FOUND', 'No upcoming track with that trackId in this queue');
-        return moveInQueue(music, guildId, queue, from, Number(to));
+        return moveInQueue(music, guildId, queue, from, Number(to), userId);
     });
 }
 
-async function jump(music, { guildId, position }) {
+async function jump(music, { guildId, userId, position }) {
     return music.withPlayLock(guildId, async () => {
         const queue = queueOf(music, guildId);
+        await music.social?.guard(queue, userId, 'jump');
         const outcome = await actions.jump(queue, music.translator(guildId), Number(position));
         if (!outcome.ok) throw new ApiError(400, 'INVALID_JUMP', outcome.message);
+        await music.social?.record(guildId, userId, 'jump');
         return { success: true, message: outcome.message };
     });
 }
 
-async function clear(music, { guildId }) {
+async function clear(music, { guildId, userId }) {
     return music.withPlayLock(guildId, async () => {
         const queue = queueOf(music, guildId);
         const count = queue.songs.length - 1;
@@ -103,12 +108,13 @@ async function clear(music, { guildId }) {
                 expiresAt: Date.now() + UNDO_TTL_MS,
             });
             music.changed(queue);
+            await music.social?.record(guildId, userId, 'clear');
         }
         return { success: true, cleared: count };
     });
 }
 
-async function undo(music, { guildId }) {
+async function undo(music, { guildId, userId }) {
     return music.withPlayLock(guildId, async () => {
         const cached = undoQueueCache.get(guildId);
         if (!cached || !Array.isArray(cached.songs) || cached.songs.length === 0) {
@@ -135,6 +141,7 @@ async function undo(music, { guildId }) {
         queue.songs.push(...songs);
         undoQueueCache.delete(guildId);
         music.changed(queue);
+        await music.social?.record(guildId, userId, 'undo');
         return { success: true, restored: songs.length, message: `${songs.length} canciones restauradas a la cola.` };
     });
 }

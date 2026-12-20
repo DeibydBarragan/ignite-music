@@ -17,6 +17,15 @@ function registerApiOps(music) {
     queueOps.register(music.apiOps);
     discoveryOps.register(music.apiOps);
     voiceOps.register(music.apiOps);
+    music.apiOps.register('social.admin', (m, { guildId, userId, settings }) => m.social.administration(guildId, userId, settings));
+    music.apiOps.register('social.balance', (m, { guildId, userId, undo }) =>
+        m.withPlayLock(guildId, async () => {
+            const queue = m.getQueue(guildId);
+            if (!queue) throw m.social.error(guildId, 'STALE', 409);
+            const result = await m.social.balance(queue, userId, undo);
+            if (result.changed) await m.social.record(guildId, userId, undo ? 'unbalance' : 'balance');
+            return result;
+        }));
     return music.apiOps;
 }
 

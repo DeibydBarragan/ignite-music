@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Rösta för att hoppa över · {votes}/{required}",
+    "LISTENER_REQUIRED": "Gå med i botens röstkanal.",
+    "ADMIN_REQUIRED": "Kräver administratörsbehörighet.",
+    "STALE": "Kön eller omröstningen har ändrats. Uppdatera sidan.",
+    "VOTE_REQUIRED": "Rösta för att byta låt.",
+    "SAVE_FAILED": "Kunde inte spara inställningarna."
+  },
   "language": {
     "name": "Svenska",
     "code": "sv"

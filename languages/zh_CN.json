@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "投票切歌 · {votes}/{required}",
+    "LISTENER_REQUIRED": "请加入机器人的语音频道。",
+    "ADMIN_REQUIRED": "需要管理员权限。",
+    "STALE": "队列或投票已更改，请刷新。",
+    "VOTE_REQUIRED": "请投票切歌。",
+    "SAVE_FAILED": "无法保存设置。"
+  },
   "language": {
     "name": "简体中文",
     "code": "zh_CN"

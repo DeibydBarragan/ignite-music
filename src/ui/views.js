@@ -140,7 +140,9 @@ function playerPanel(t, state) {
         row(
             button(ID.previous, t('ui.previous')),
             button(ID.pause, paused ? t('buttons.resume') : t('buttons.pause'), ButtonStyle.Primary),
-            button(ID.skip, t('buttons.skip')),
+            state.social?.enabled
+                ? button(ID.skip + ':' + state.social.roundId, t('social.vote', state.social))
+                : button(ID.skip, t('buttons.skip')),
             button(ID.stop, t('buttons.stop'), ButtonStyle.Danger),
             button(ID.volume, t('buttons.volume')),
         ),

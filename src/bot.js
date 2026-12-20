@@ -32,6 +32,9 @@ function createClient() {
     client.commands = loadCommands();
     client.commandIds = new Map();
     client.music = new MusicManager(client);
+    const { JsonStore } = require('./core/store');
+    const { Social } = require('./music/social');
+    client.music.social = new Social(client.music, new JsonStore(require('node:path').join(config.dataDir, 'social')));
     // Every shard can serve REST operations for the guilds it owns.
     registerApiOps(client.music);
 
@@ -70,6 +73,7 @@ function createClient() {
                 // Drop keep-alive sockets so the listener actually closes (Node 18.2+).
                 client.apiServer.closeAllConnections?.();
             }
+            await client.music.social.store.drain();
             await client.music.shutdown().catch((error) => log.error('Music shutdown failed:', error));
             try {
                 require('./voice/csv-exporter').voiceCsvExporter.flushAll();
@@ -121,6 +125,7 @@ async function start() {
         exit(1);
     });
 
+    await client.music.social.store.initialize();
     await client.login(config.discord.token);
     return client;
 }

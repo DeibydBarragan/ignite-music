@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Äänestä ohitusta · {votes}/{required}",
+    "LISTENER_REQUIRED": "Liity botin puhekanavalle.",
+    "ADMIN_REQUIRED": "Tarvitset ylläpitäjän oikeudet.",
+    "STALE": "Jono tai äänestys muuttui. Päivitä näkymä.",
+    "VOTE_REQUIRED": "Vaihda kappaletta äänestämällä.",
+    "SAVE_FAILED": "Asetusten tallennus epäonnistui."
+  },
   "language": {
     "name": "Suomi",
     "code": "fi"

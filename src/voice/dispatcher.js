@@ -8,24 +8,12 @@
 
 const log = require('../core/logger').createLogger('voice-dispatcher');
 const { applyControl, setAutoplay } = require('../music/actions');
+const { perform } = require('../music/social');
 const { matchVoiceCommand } = require('./matcher');
 const { sendTtsFeedback, resolveFeedbackMessage } = require('./tts-feedback');
 const { voiceSettingsStore } = require('./settings-store');
 const { resolveRequester, requesterName } = require('../core/user');
 
-/**
- * Executes a transcribed voice input against the MusicManager.
- *
- * @param {import('../music/manager').MusicManager} manager - Active MusicManager instance.
- * @param {object} payload
- * @param {string} payload.guildId - Guild snowflake.
- * @param {string} payload.userId - User who spoke.
- * @param {string} payload.text - Transcribed text.
- * @param {string} [payload.channelId] - Voice channel ID where user spoke.
- * @param {object} [options]
- * @param {object} [options.settings] - Guild voice settings (wake_word, tts_feedback_enabled, etc.).
- * @returns {Promise<{ executed: boolean, commandId?: string, query?: string, reason?: string, result?: any }>}
- */
 async function dispatchVoiceCommand(manager, payload, options = {}) {
     const { guildId, userId, text, channelId } = payload;
     const settings = options.settings || await voiceSettingsStore.getGuildSettings(guildId);
@@ -57,7 +45,7 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
         // If play/reproduce was invoked without arguments while paused, seamlessly resume
         if (commandId === 'play' && queue && (queue.paused || !queue.playing)) {
             log.info({ guildId, userId }, 'Play invoked without argument while paused; resuming playback');
-            const result = await applyControl(queue, t, 'resume', null, manager);
+            const result = await perform(manager, queue, userId, 'resume', () => applyControl(queue, t, 'resume', null, manager));
             const voiceChannelId = channelId || queue.voiceChannel?.id;
             if (voiceChannelId) {
                 sendTtsFeedback({
@@ -103,69 +91,8 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
 
     try {
         switch (commandId) {
-            case 'play': {
-                if (!voiceChannel) {
-                    return { executed: false, reason: 'user_not_in_voice' };
-                }
-                const voiceChannelId = voiceChannel?.id || channelId;
-                if (voiceChannelId) {
-                    sendTtsFeedback({
-                        guildId,
-                        channelId: voiceChannelId,
-                        userId,
-                        commandId,
-                        params: { query },
-                    }, {
-                        enabled: settings?.tts_feedback_enabled,
-                        templates: settings?.tts_templates,
-                    voice: ttsVoice,
-                    rate: ttsRate,
-                    pitch: ttsPitch,
-                }).catch(() => undefined);
-                }
-                const textChannel = queue?.textChannel || null;
-                executionResult = await manager.play({
-                    voiceChannel,
-                    textChannel,
-                    member,
-                    query,
-                    skip: true,
-                });
-                break;
-            }
-
-            case 'play_next': {
-                if (!voiceChannel) {
-                    return { executed: false, reason: 'user_not_in_voice' };
-                }
-                const voiceChannelId = voiceChannel?.id || channelId;
-                if (voiceChannelId) {
-                    sendTtsFeedback({
-                        guildId,
-                        channelId: voiceChannelId,
-                        userId,
-                        commandId,
-                        params: { query },
-                    }, {
-                        enabled: settings?.tts_feedback_enabled,
-                        templates: settings?.tts_templates,
-                    voice: ttsVoice,
-                    rate: ttsRate,
-                    pitch: ttsPitch,
-                }).catch(() => undefined);
-                }
-                const textChannel = queue?.textChannel || null;
-                executionResult = await manager.play({
-                    voiceChannel,
-                    textChannel,
-                    member,
-                    query,
-                    skip: false,
-                    position: 1,
-                });
-                break;
-            }
-
+            case 'play':
+            case 'play_next':
             case 'enqueue': {
                 if (!voiceChannel) {
                     return { executed: false, reason: 'user_not_in_voice' };
@@ -192,8 +119,8 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
                     textChannel,
                     member,
                     query,
-                    skip: false,
-                    position: 0,
+                    skip: commandId === 'play',
+                    position: commandId === 'play_next' ? 1 : 0,
                 });
                 break;
             }
@@ -209,7 +136,12 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
                     return { executed: false, reason: 'no_active_queue' };
                 }
                 const value = commandId === 'volume' ? Number.parseInt(query, 10) : undefined;
-                executionResult = await applyControl(queue, t, commandId, value, manager);
+                executionResult = await perform(manager, queue, userId, commandId,
+                    () => applyControl(queue, t, commandId, value, manager), { value });
+                if (executionResult.pendingVote || !executionResult.ok) {
+                    return { executed: executionResult.ok, commandId, result: executionResult };
+                }
+                if (commandId !== 'stop') manager.changed?.(queue);
                 break;
             }
 
@@ -218,7 +150,8 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
                 if (!queue) {
                     return { executed: false, reason: 'no_active_queue' };
                 }
-                executionResult = setAutoplay(queue, t, commandId === 'autoplay_on');
+                executionResult = await perform(manager, queue, userId, 'autoplay',
+                    () => setAutoplay(queue, t, commandId === 'autoplay_on'));
                 if (typeof manager.refreshPanel === 'function') manager.refreshPanel(guildId);
                 break;
             }

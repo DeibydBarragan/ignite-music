@@ -3,6 +3,7 @@
 const { InteractionContextType, SlashCommandBuilder } = require('discord.js');
 const i18n = require('../core/i18n');
 const actions = require('../music/actions');
+const { interact } = require('../music/social');
 const { checkVoice, say } = require('../handlers/guards');
 
 /**
@@ -24,7 +25,10 @@ async function queueAction(interaction, ctx, run) {
     const { t, manager } = ctx;
     const check = checkVoice(interaction, manager, t);
     if (check.error) return say(interaction, check.error);
-    const outcome = await actions.safely(() => run(check.queue, t, manager), t);
+    const name = interaction.commandName;
+    const value = name === 'volume' ? interaction.options.getInteger('level') : ctx.seekSeconds;
+    const outcome = await actions.safely(() => interact(manager, check.queue, interaction, name,
+        () => run(check.queue, t, manager), { value }), t);
     if (outcome.ok) manager.changed(check.queue);
     return say(interaction, outcome.message);
 }

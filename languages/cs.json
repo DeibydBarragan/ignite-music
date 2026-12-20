@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Hlasovat pro přeskočení · {votes}/{required}",
+    "LISTENER_REQUIRED": "Připoj se k hlasovému kanálu bota.",
+    "ADMIN_REQUIRED": "Je nutné oprávnění správce.",
+    "STALE": "Fronta nebo hlasování se změnily. Obnov stránku.",
+    "VOTE_REQUIRED": "Pro změnu skladby hlasuj.",
+    "SAVE_FAILED": "Nastavení nelze uložit."
+  },
   "language": {
     "name": "Čeština",
     "code": "cs"

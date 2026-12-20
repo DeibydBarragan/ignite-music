@@ -165,7 +165,7 @@ function snapshot(queue) {
 }
 
 function panelPayload(manager, queue) {
-    return views.playerPanel(manager.translator(queue.id), snapshot(queue));
+    return views.playerPanel(manager.translator(queue.id), { ...snapshot(queue), social: manager.social?.snapshot(queue) });
 }
 
 module.exports = {

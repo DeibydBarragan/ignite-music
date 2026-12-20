@@ -120,6 +120,8 @@ function bindDisTubeEvents(manager) {
     });
 
     d.on(DisTubeEvents.PLAY_SONG, (queue, song) => {
+        manager.social?.rounds.delete(queue);
+        manager.social?.undo.delete(queue);
         if (song?._originalRepeatMode !== undefined) {
             queue.repeatMode = song._originalRepeatMode;
             delete song._originalRepeatMode;

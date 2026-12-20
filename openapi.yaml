@@ -47,10 +47,13 @@ paths:
         - $ref: '#/components/parameters/GuildId'
       responses:
         '200':
-          description: Player state
+          description: Player state. Active queues include the same aggregate social state as player.sync.
           content:
             application/json:
-              schema: { type: object }
+              schema:
+                type: object
+                properties:
+                  social: { $ref: '#/components/schemas/SocialState' }
         '404': { $ref: '#/components/responses/Problem' }
   /api/v1/guilds/{guildId}/play:
     post:
@@ -136,6 +139,7 @@ paths:
                   type: string
                   enum: [pause, resume, toggle, skip, previous, stop, shuffle, autoplay, filter, volume, seek, loop, deafen, undeafen]
                 value:
+                  description: For skip, send the latest social.roundId to reject stale ballots.
                   oneOf: [{ type: string, maxLength: 200 }, { type: number }, { type: boolean }, { type: 'null' }]
       responses:
         '200':
@@ -148,6 +152,8 @@ paths:
                 properties:
                   success: { type: boolean }
                   message: { type: string }
+                  pendingVote: { type: boolean, description: Accepted vote with no track change yet }
+        '403': { $ref: '#/components/responses/Problem' }
         '400': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409':
@@ -155,6 +161,62 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/guilds/{guildId}/admin:
+    parameters:
+      - $ref: '#/components/parameters/GuildId'
+      - name: X-Ignite-Verified-Discord
+        in: header
+        required: true
+        schema: { type: string, pattern: '^\d{17,20}$' }
+    get:
+      summary: Guild administrators only. Returns settings and the latest 100 operations.
+      responses:
+        '200': { $ref: '#/components/responses/GuildAdmin' }
+        '403': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Replace this guild's settings and reset the vote
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialSettings' }
+      responses:
+        '200': { $ref: '#/components/responses/GuildAdmin' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/guilds/{guildId}/queue/balance:
+    post:
+      summary: Alternate requesters once or restore their prior order within two minutes
+      parameters:
+        - $ref: '#/components/parameters/GuildId'
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [undo]
+              properties:
+                undo: { type: boolean }
+      responses:
+        '200':
+          description: Operation completed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, changed]
+                properties:
+                  success: { type: boolean }
+                  changed: { type: boolean }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /api/v1/guilds/{guildId}/events:
     get:
       tags: [player]
@@ -287,6 +349,7 @@ paths:
     post:
       tags: [queue]
       summary: Jump to an upcoming position
+      description: Requires a direct skip exemption when voting is active.
       parameters:
         - $ref: '#/components/parameters/GuildId'
         - $ref: '#/components/parameters/UserId'
@@ -305,6 +368,7 @@ paths:
           content:
             application/json:
               schema: { type: object }
+        '403': { $ref: '#/components/responses/Problem' }
         '400': { $ref: '#/components/responses/Problem' }
 
   /api/v1/guilds:
@@ -970,12 +1034,56 @@ components:
       description: Acting Discord user; required on every mutating request.
       schema: { type: string, pattern: '^\d{17,20}$' }
   responses:
+    GuildAdmin:
+      description: Private guild administration
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, settings, events]
+            properties:
+              name: { type: string }
+              settings: { $ref: '#/components/schemas/SocialSettings' }
+              events:
+                type: array
+                maxItems: 100
+                items:
+                  type: object
+                  required: [at, userId, action, name]
+                  properties:
+                    at: { type: integer, description: Unix milliseconds }
+                    userId: { type: string }
+                    name: { type: [string, 'null'] }
+                    action: { type: string }
+                    value: { type: number }
     Problem:
       description: RFC 7807 problem document
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    SocialState:
+      type: object
+      required: [enabled, roundId, votes, listeners, required, canUndo, adminBalance]
+      properties:
+        enabled: { type: boolean }
+        roundId: { type: string, format: uuid }
+        votes: { type: integer }
+        required: { type: integer }
+        listeners: { type: integer }
+        canUndo: { type: boolean }
+        adminBalance: { type: boolean }
+    SocialSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, percent, minimum, adminSkip, requesterSkip, adminBalance]
+      properties:
+        enabled: { type: boolean, default: false }
+        percent: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        minimum: { type: integer, minimum: 1, maximum: 100, default: 2 }
+        adminSkip: { type: boolean, default: true }
+        requesterSkip: { type: boolean, default: true }
+        adminBalance: { type: boolean, default: false }
     NextCursor:
       description: Null only when no more results are available.
       type: [string, 'null']

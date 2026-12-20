@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Pilih untuk melewati · {votes}/{required}",
+    "LISTENER_REQUIRED": "Masuk ke kanal suara bot.",
+    "ADMIN_REQUIRED": "Perlu izin administrator.",
+    "STALE": "Antrean atau suara berubah. Muat ulang.",
+    "VOTE_REQUIRED": "Pilih untuk mengganti lagu.",
+    "SAVE_FAILED": "Pengaturan gagal disimpan."
+  },
   "language": {
     "name": "Bahasa Indonesia",
     "code": "id"

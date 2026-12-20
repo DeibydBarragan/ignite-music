@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "โหวตข้ามเพลง · {votes}/{required}",
+    "LISTENER_REQUIRED": "เข้าร่วมห้องเสียงของบอต",
+    "ADMIN_REQUIRED": "ต้องมีสิทธิ์ผู้ดูแลระบบ",
+    "STALE": "คิวหรือการโหวตเปลี่ยนไป โปรดรีเฟรช",
+    "VOTE_REQUIRED": "โหวตเพื่อเปลี่ยนเพลง",
+    "SAVE_FAILED": "บันทึกการตั้งค่าไม่ได้"
+  },
   "language": {
     "name": "Thai",
     "code": "th"

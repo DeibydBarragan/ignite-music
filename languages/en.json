@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Vote to skip · {votes}/{required}",
+    "LISTENER_REQUIRED": "Join the bot’s voice channel.",
+    "ADMIN_REQUIRED": "Administrator permission required.",
+    "STALE": "Queue or vote changed. Refresh the view.",
+    "VOTE_REQUIRED": "Use the vote to change tracks.",
+    "SAVE_FAILED": "Could not save settings."
+  },
   "language": {
     "name": "English",
     "code": "en"

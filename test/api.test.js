@@ -18,6 +18,28 @@ const SECRET = process.env.API_SECRET;
 const authHeaders = { authorization: `Bearer ${SECRET}` };
 const playHeaders = { ...authHeaders, 'content-type': 'application/json', 'x-user-discord-id': ids.user };
 
+test('guild admin requires verified identity, validates the entire policy and forwards the real actor', async t => {
+    const api = await startApi();
+    t.after(api.close);
+    const base = api.base + '/api/v1/guilds/' + ids.guild;
+    const headers = { ...playHeaders, 'x-ignite-verified-discord': ids.user };
+    const policy = require('../src/music/social').defaults;
+    const put = (settings, h = headers) => fetch(base + '/admin', { method: 'PUT', headers: h, body: JSON.stringify(settings) });
+    assert.equal((await fetch(base + '/admin', { headers: playHeaders })).status, 403);
+    assert.equal((await put(policy, { ...headers, 'x-ignite-verified-discord': '11111111111111111' })).status, 403);
+    assert.equal((await put({ ...policy, percent: 101 })).status, 400);
+    assert.equal((await put({ ...policy, minimum: 0 })).status, 400);
+    assert.equal((await put({ ...policy, admin: true })).status, 400);
+    assert.equal(api.calls.length, 0);
+    const get = await fetch(base + '/admin', { headers });
+    assert.equal(get.status, 200);
+    assert.match(get.headers.get('cache-control'), /no-store/);
+    assert.equal((await put(policy)).status, 200);
+    assert.equal((await fetch(base + '/queue/balance', { method: 'POST', headers, body: '{"undo":false}' })).status, 200);
+    assert.deepEqual(api.calls.map(c => c.op), ['social.admin','social.admin','social.balance']);
+    assert.ok(api.calls.every(c => c.payload.userId === ids.user));
+});
+
 function fakeRes() {
     return {
         code: null,

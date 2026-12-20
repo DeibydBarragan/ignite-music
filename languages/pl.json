@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Głosuj za pominięciem · {votes}/{required}",
+    "LISTENER_REQUIRED": "Dołącz do kanału głosowego bota.",
+    "ADMIN_REQUIRED": "Wymagane uprawnienia administratora.",
+    "STALE": "Kolejka lub głosowanie uległy zmianie. Odśwież widok.",
+    "VOTE_REQUIRED": "Zagłosuj, aby zmienić utwór.",
+    "SAVE_FAILED": "Nie udało się zapisać ustawień."
+  },
   "language": {
     "name": "Polski",
     "code": "pl"

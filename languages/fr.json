@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Voter pour passer · {votes}/{required}",
+    "LISTENER_REQUIRED": "Rejoins le salon vocal du bot.",
+    "ADMIN_REQUIRED": "Droits d’administration requis.",
+    "STALE": "La file ou le vote a changé. Actualise la page.",
+    "VOTE_REQUIRED": "Vote pour changer de morceau.",
+    "SAVE_FAILED": "Impossible d’enregistrer les paramètres."
+  },
   "language": {
     "name": "Français",
     "code": "fr"

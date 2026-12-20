@@ -24,6 +24,7 @@ function createRouter(client) {
 
     const context = { client, proxy };
     playerRoutes.register(router, context);
+    require('./social.routes').register(router, context);
     queueRoutes.register(router, context);
     discoveryRoutes.register(router, context);
     require('./playlist-studio').register(router, context);

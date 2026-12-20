@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Votar para saltar · {votes}/{required}",
+    "LISTENER_REQUIRED": "Entra al canal de voz del bot.",
+    "ADMIN_REQUIRED": "Necesitas permisos de administrador.",
+    "STALE": "La cola o la votación cambió. Actualiza la vista.",
+    "VOTE_REQUIRED": "Usa la votación para cambiar de canción.",
+    "SAVE_FAILED": "No se pudo guardar la configuración."
+  },
   "language": {
     "name": "Español",
     "code": "es"

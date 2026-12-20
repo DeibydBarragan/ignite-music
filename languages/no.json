@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Stem for å hoppe over · {votes}/{required}",
+    "LISTENER_REQUIRED": "Bli med i talekanalen til boten.",
+    "ADMIN_REQUIRED": "Krever administratortilgang.",
+    "STALE": "Køen eller avstemningen er endret. Oppdater siden.",
+    "VOTE_REQUIRED": "Stem for å bytte sang.",
+    "SAVE_FAILED": "Kunne ikke lagre innstillingene."
+  },
   "language": {
     "name": "Norsk",
     "code": "no"

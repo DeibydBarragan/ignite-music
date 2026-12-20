@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Stem om over te slaan · {votes}/{required}",
+    "LISTENER_REQUIRED": "Ga naar het spraakkanaal van de bot.",
+    "ADMIN_REQUIRED": "Beheerdersrechten vereist.",
+    "STALE": "Wachtrij of stemming gewijzigd. Vernieuw de pagina.",
+    "VOTE_REQUIRED": "Stem om van nummer te wisselen.",
+    "SAVE_FAILED": "Instellingen opslaan mislukt."
+  },
   "language": {
     "name": "Nederlands",
     "code": "nl"

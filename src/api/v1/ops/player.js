@@ -6,6 +6,7 @@
  * shapes the Next.js dashboard already consumes.
  */
 
+const { perform } = require('../../../music/social');
 const { RepeatMode } = require('distube');
 const config = require('../../../config');
 const { unsupportedUrlReason } = require('../../../core/youtube-guards');
@@ -57,6 +58,7 @@ function state(music, { guildId }) {
         voiceChannel: queue.voiceChannel ? { id: queue.voiceChannel.id, name: queue.voiceChannel.name } : null,
         currentSong,
         queue: upcoming,
+        ...(music.social && { social: music.social.snapshot(queue) }),
         disconnectReason,
     };
 }
@@ -175,13 +177,17 @@ async function play(music, { guildId, query, voiceChannelId = null, userId = nul
     };
 }
 
-async function control(music, { guildId, action, value }) {
+async function control(music, { guildId, action, value, userId }) {
     if (!CONTROL_ACTIONS.has(action)) throw new ApiError(400, 'INVALID_ACTION', `Invalid action: ${action}`);
 
     const queue = music.distube.getQueue(guildId);
     if (!queue) throw new ApiError(404, 'NO_QUEUE', 'No active playback queue in this guild');
 
-    const result = await applyControl(queue, music.translator(guildId), action, value, music);
+    const result = await perform(music, queue, userId, action,
+        () => applyControl(queue, music.translator(guildId), action, value, music),
+        { value, roundId: action === 'skip' && typeof value === 'string' ? value : undefined });
+    if (result.pendingVote) return { success: true, pendingVote: true, message: result.message };
+    if (result.ok && action !== 'stop') music.refreshPanel?.(guildId);
     if (action === 'autoplay' && result.ok) {
         if (queue.autoplay) music.prefetchAutoplay?.(queue);
         await music.sessions.save(queue).catch((error) => {

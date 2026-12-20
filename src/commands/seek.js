@@ -11,6 +11,6 @@ module.exports = {
 
     execute(interaction, ctx) {
         const seconds = parseTime(interaction.options.getString('time', true));
-        return queueAction(interaction, ctx, (queue, t) => actions.seek(queue, t, seconds));
+        return queueAction(interaction, { ...ctx, seekSeconds: seconds }, (queue, t) => actions.seek(queue, t, seconds));
     },
 };

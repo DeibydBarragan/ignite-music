@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "投票切歌 · {votes}/{required}",
+    "LISTENER_REQUIRED": "請加入機器人的語音頻道。",
+    "ADMIN_REQUIRED": "需要管理員權限。",
+    "STALE": "佇列或投票已變更，請重新整理。",
+    "VOTE_REQUIRED": "請投票切歌。",
+    "SAVE_FAILED": "無法儲存設定。"
+  },
   "language": {
     "name": "繁體中文",
     "code": "zh_TW"

@@ -23,6 +23,7 @@ const { ID } = views;
 /**
  * Payloads for interaction.update(): the ephemeral flag can't be changed on an existing message.
  */
+const { interact } = require('../music/social');
 const asUpdate = (payload) => ({ ...payload, flags: payload.flags & ~MessageFlags.Ephemeral });
 
 function context(interaction) {
@@ -75,8 +76,12 @@ async function handlePanel(interaction, ctx) {
     const check = checkVoice(interaction, manager, t);
     if (check.error) return say(interaction, check.error);
 
-    const run = (action) => actions.safely(action, t);
-    switch (interaction.customId) {
+    const [prefix, key, roundId] = interaction.customId.split(':');
+    const id = prefix + ':' + key;
+    const action = id === ID.previous ? 'previous' : id === ID.skip ? 'skip' : id === ID.stop ? 'stop'
+        : id === ID.pause ? 'toggle' : id === ID.loop ? 'loop' : id === ID.autoplay ? 'autoplay' : id === ID.shuffle ? 'shuffle' : 'filter';
+    const run = task => actions.safely(() => interact(manager, queue, interaction, action, task, { roundId }), t);
+    switch (id) {
         case ID.pause:
         case ID.loop:
         case ID.autoplay:
@@ -101,14 +106,19 @@ async function handlePanel(interaction, ctx) {
             return interaction.showModal(volumeModal(t, queue.volume));
         case ID.skip:
         case ID.previous: {
+            const expected = roundId ?? manager.social?.round(queue).id;
             await interaction.deferUpdate();
-            const outcome = await run(() => (interaction.customId === ID.skip ? actions.skip(queue, t) : actions.previous(queue, t)));
+            const outcome = await actions.safely(() => interact(manager, queue, interaction, action,
+                () => id === ID.skip ? actions.skip(queue, t) : actions.previous(queue, t), { roundId: expected }), t);
+            if (!outcome.ok || outcome.pendingVote) return interaction.followUp(views.notice(outcome.message));
+            return null;
+        }
+        case ID.stop: {
+            await interaction.deferUpdate();
+            const outcome = await run(() => actions.stop(queue, t, manager));
             if (!outcome.ok) return interaction.followUp(views.notice(outcome.message));
             return null;
         }
-        case ID.stop:
-            await interaction.deferUpdate();
-            return actions.stop(queue, t, manager);
         default:
             return null;
     }
@@ -118,7 +128,8 @@ async function handleVolumeModal(interaction, { t, manager }) {
     const check = checkVoice(interaction, manager, t);
     if (check.error) return say(interaction, check.error);
     const value = interaction.fields.getTextInputValue(ID.volumeInput).trim();
-    const outcome = actions.setVolume(check.queue, t, /^\d+$/.test(value) ? Number(value) : NaN);
+    const outcome = await interact(manager, check.queue, interaction, 'volume',
+        () => actions.setVolume(check.queue, t, /^\d+$/.test(value) ? Number(value) : NaN), { value });
     if (!outcome.ok) return say(interaction, outcome.message);
     if (interaction.isFromMessage() && manager.isCurrentPanel(check.queue.id, interaction.message.id)) {
         return updatePanel(interaction, manager, check.queue);

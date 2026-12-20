@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "スキップに投票 · {votes}/{required}",
+    "LISTENER_REQUIRED": "ボットのボイスチャンネルに参加してください。",
+    "ADMIN_REQUIRED": "管理者権限が必要です。",
+    "STALE": "キューまたは投票が変わりました。更新してください。",
+    "VOTE_REQUIRED": "曲を変えるには投票してください。",
+    "SAVE_FAILED": "設定を保存できませんでした。"
+  },
   "language": {
     "name": "日本語",
     "code": "ja"

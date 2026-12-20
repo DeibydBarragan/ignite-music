@@ -109,6 +109,7 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
             truncated = true;
         }
         const queue = manager.getQueue(guildId);
+        if (skip && queue) await manager.social?.guard(queue, member?.id, 'replace');
         const started = !queue;
         const nsfwAllowed = isNsfwChannel(queue?.textChannel || textChannel);
         // Same rules DisTube applies, checked here so the user is answered before the stream starts.
@@ -153,6 +154,7 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
                 log.warn(`Resume after play error: ${e.message}`);
             }
         }
+        await manager.social?.record(guildId, member?.id, started ? 'play' : skip ? 'replace' : 'enqueue');
         if (current) outcome.position = current.songs.indexOf(first);
         return outcome;
     });

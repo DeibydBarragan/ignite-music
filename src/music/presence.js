@@ -50,6 +50,11 @@ async function handleVoiceStateUpdate(manager, oldState, newState) {
     const botChannelId = guild.members.me?.voice?.channelId;
     const queue = manager.getQueue(guild.id);
     history.presence(queue);
+    if (queue && manager.social && oldState.channelId !== newState.channelId &&
+        (oldState.channelId === botChannelId || newState.channelId === botChannelId)) {
+        manager.social.round(queue).votes.delete(oldState.id);
+        if (manager.social.settings(guild.id).enabled) manager.social.sync(guild.id);
+    }
     if (!botChannelId) return;
 
     const state = manager.state(guild.id);

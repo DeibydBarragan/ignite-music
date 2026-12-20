@@ -11,7 +11,8 @@ module.exports = {
     async execute(interaction, { t, manager }) {
         const check = checkVoice(interaction, manager, t);
         if (check.error) return say(interaction, check.error);
-        const outcome = await actions.stop(check.queue, t, manager);
+        const outcome = await require('../music/social').interact(manager, check.queue, interaction, 'stop',
+            () => actions.stop(check.queue, t, manager));
         return say(interaction, outcome.message);
     },
 };

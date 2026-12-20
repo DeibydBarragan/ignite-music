@@ -41,7 +41,7 @@ function register(router, { proxy }) {
     router.post('/guilds/:guildId/control', snowflakeParams(), validateBody(schemas.body.control), async (req, res) => {
         const { guildId } = req.params;
         const { action, value } = req.validated.body;
-        const result = await proxy.run(guildId, 'player.control', { guildId, action, value });
+        const result = await proxy.run(guildId, 'player.control', { guildId, action, value, userId: req.discordUserId });
         return sendOpResult(res, result);
     });
 

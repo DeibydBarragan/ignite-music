@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Votar para pular · {votes}/{required}",
+    "LISTENER_REQUIRED": "Entre no canal de voz do bot.",
+    "ADMIN_REQUIRED": "É necessário ser administrador.",
+    "STALE": "A fila ou a votação mudou. Atualize a página.",
+    "VOTE_REQUIRED": "Vote para mudar de música.",
+    "SAVE_FAILED": "Não foi possível salvar as configurações."
+  },
   "language": {
     "name": "Português",
     "code": "pt"

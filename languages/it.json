@@ -1,4 +1,12 @@
 {
+  "social": {
+    "vote": "Vota per saltare · {votes}/{required}",
+    "LISTENER_REQUIRED": "Entra nel canale vocale del bot.",
+    "ADMIN_REQUIRED": "Servono i permessi di amministratore.",
+    "STALE": "Coda o votazione modificata. Aggiorna la pagina.",
+    "VOTE_REQUIRED": "Vota per cambiare brano.",
+    "SAVE_FAILED": "Impossibile salvare le impostazioni."
+  },
   "language": {
     "name": "Italiano",
     "code": "it"
