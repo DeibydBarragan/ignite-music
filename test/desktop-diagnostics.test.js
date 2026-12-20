@@ -68,3 +68,28 @@ test('silent PCM is distinct from missing data and IPC remains optional', () => 
         else process.env.IGNITE_DIAGNOSTICS = original;
     }
 });
+
+test('Desktop reports failures without registering extra DisTube listeners', (t) => {
+    const old = process.env.IGNITE_DIAGNOSTICS;
+    process.env.IGNITE_DIAGNOSTICS = '1';
+    t.after(() => {
+        if (old === undefined) delete process.env.IGNITE_DIAGNOSTICS;
+        else process.env.IGNITE_DIAGNOSTICS = old;
+    });
+    const sent = [];
+    const distube = new EventEmitter().setMaxListeners(1);
+    const client = Object.assign(new EventEmitter(), {
+        shard: { send: async message => sent.push(message.igniteMonitor) }, isReady: () => true,
+    });
+    const manager = { client, distube, relay: { errorFor: () => null } };
+    const { bindDisTubeEvents } = require('../src/music/events');
+    const { voiceReceiver } = require('../src/voice/receiver');
+    bindDisTubeEvents(manager);
+    bindDisTubeEvents({ client, distube: new EventEmitter() });
+    assert.equal(voiceReceiver.listenerCount('error'), 1);
+    assert.equal(distube.listenerCount('initQueue'), 1);
+    assert.equal(distube.listenerCount('error'), 1);
+    assert.equal(distube.getMaxListeners(), 1);
+    distube.emit('error', Error('test'), null, { source: 'youtube', name: 'test' });
+    assert.deepEqual(sent, [{ type: 'failure', source: 'youtube' }]);
+});

@@ -107,17 +107,15 @@ function createProbe(send, now = Date.now) {
         }
         contexts.set(voice, queue);
     }
-    return { attach, finish };
+    const failure = song => send({ type: 'failure', source: provider(song?.source) });
+    return { attach, finish, failure };
 }
 
-function bind(manager, Events) {
+function bind(manager) {
     if (process.env.IGNITE_DIAGNOSTICS !== '1') return;
-    const { client, distube } = manager;
+    const { client } = manager;
     const send = event => publish(client, event);
-    const probe = createProbe(send);
-    manager.diagnostics = probe;
-    distube.on(Events.INIT_QUEUE, probe.attach);
-    distube.on(Events.ERROR, (_error, _queue, song) => send({ type: 'failure', source: provider(song?.source) }));
+    manager.diagnostics = createProbe(send);
     const heartbeat = () => send({ type: 'gateway', ping: client.ws?.ping, connected: client.isReady() });
     const timer = setInterval(heartbeat, 5000);
     timer.unref();

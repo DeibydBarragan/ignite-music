@@ -239,6 +239,7 @@ class VoiceReceiverManager extends EventEmitter {
 
 // Singleton instance
 const voiceReceiver = new VoiceReceiverManager();
+voiceReceiver.on('error', (err) => log.warn({ err }, 'Voice receiver error'));
 
 module.exports = {
     VoiceReceiverManager,

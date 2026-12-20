@@ -31,12 +31,11 @@ function resolveFfmpeg() {
  */
 function bindDisTubeEvents(manager) {
     const d = manager.distube;
-    require('./desktop-diagnostics').bind(manager, DisTubeEvents);
+    require('./desktop-diagnostics').bind(manager);
     const smart = manager.smart = require('./smart-autoplay').createAutoplay(manager);
     manager.prefetchAutoplay = smart.prefetch;
     voiceReceiver.setCommandHandler((payload) => dispatchVoiceCommand(manager, payload));
     voiceReceiver.setClient(manager.client);
-    voiceReceiver.on('error', (err) => log.warn({ err }, 'Voice receiver error'));
 
     const undeafenVoice = async (voice, connection, guildId) => {
         try {
@@ -82,6 +81,7 @@ function bindDisTubeEvents(manager) {
     };
 
     d.on(DisTubeEvents.INIT_QUEUE, (queue) => {
+        manager.diagnostics?.attach(queue);
         queue.volume = config.bot.defaultVolume;
         if ((config.bot.playbackLeveling || config.bot.introTrim.enabled) &&
             !installPlaybackLeveling(queue, config.bot.playbackLeveling, config.bot.introTrim)) {
@@ -190,6 +190,7 @@ function bindDisTubeEvents(manager) {
     });
 
     d.on(DisTubeEvents.ERROR, (error, queue, song) => {
+        manager.diagnostics?.failure(song);
         if (queue && song) {
             stopWatch(queue);
             if (song._originalRepeatMode !== undefined) {
