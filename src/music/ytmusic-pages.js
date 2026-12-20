@@ -86,6 +86,8 @@ function parseProfile(data, artistId) {
     const profile = { artist, description: text(h.description) || undefined };
     const links = {};
     const candidates = [];
+    const related = new Map();
+    const appearances = new Map();
     for (const item of sections(data)) {
         const shelf = item.musicShelfRenderer;
         if (shelf && !profile.songs) {
@@ -97,21 +99,40 @@ function parseProfile(data, artistId) {
         if (!carousel) continue;
         const heading = carousel.header?.musicCarouselShelfBasicHeaderRenderer;
         const ref = endpoint(heading?.title?.runs?.[0]) || endpoint(heading?.moreContentButton?.buttonRenderer);
-        const kind = releaseKind(text(heading?.title), ref);
+        const label = text(heading?.title);
+        const kind = releaseKind(label, ref);
         const rows = carousel.contents || [];
         if (!kind) {
+            if (/^(?:fans (?:also|might)|you (?:may|might) also like|related artists|artistas (?:similares|relacionados)|puede que también te guste|también te puede gustar|a los fans|los fans de|também pode gostar)/i.test(label)) {
+                for (const row of rows) {
+                    const card = artistCard(row);
+                    if (card && card.artistId !== artistId) related.set(card.artistId, card);
+                }
+            }
+            const latest = /^(?:latest release|new release|último lanzamiento|lanzamiento más reciente|nuevo lanzamiento)/i.test(label);
+            const guest = /^(?:appears on|featured on|aparece en|colaboraciones|participaciones|destacado en)/i.test(label);
+            if (latest || guest) {
+                for (const row of rows) {
+                    const type = releaseKind(text(row.musicTwoRowItemRenderer?.subtitle), null);
+                    const card = type && releaseCard(row, type);
+                    if (card && latest && !profile.latest) profile.latest = card;
+                    if (card && guest) appearances.set(card.albumId, card);
+                }
+            }
             candidates.push(...rows.map(playlistCard).filter(Boolean));
             continue;
         }
         const field = kind === 'album' ? 'albums' : 'singles';
-        const unique = new Map();
+        const unique = new Map((profile[field]?.results || []).map(card => [card.albumId, card]));
         for (const row of rows) {
             const card = releaseCard(row, kind);
             if (card) unique.set(card.albumId, card);
         }
-        links[field] = more(ref, 'ARTIST_DISCOGRAPHY');
+        links[field] ||= more(ref, 'ARTIST_DISCOGRAPHY');
         if (unique.size || links[field]) profile[field] = { results: [...unique.values()], canExpand: !!links[field] };
     }
+    if (related.size) profile.related = [...related.values()];
+    if (appearances.size) profile.appearances = [...appearances.values()];
     return { profile, links, candidates };
 }
 

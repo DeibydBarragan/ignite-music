@@ -100,6 +100,25 @@ test('partial profiles keep collaborations and never fabricate expansion links o
     assert.equal(calls, 1);
 });
 
+test('artist discovery keeps typed related artists and separates latest releases from guest appearances', async () => {
+    const person = id => ({ musicTwoRowItemRenderer: { title: label('Otra'), navigationEndpoint: link(id, 'ARTIST') } });
+    const record = (id, type) => ({ musicTwoRowItemRenderer: {
+        title: label('A'), subtitle: label(type + ' • 2025'), navigationEndpoint: link(id, 'ALBUM'),
+    } });
+    const catalog = createCatalog({ request: async () => bio(
+        carousel('Puede que también te guste', [person(artistId), person(other), person(other), release]),
+        carousel('Último lanzamiento', [record('MPREnuevo1', 'Single')]),
+        carousel('Aparece en', [record('MPREguest1', 'Álbum'), person(other)]),
+        carousel('Álbumes', [record('MPREalbum1', 'Álbum')]),
+        carousel('Álbumes', [record('MPREalbum2', 'Álbum')]),
+    ) });
+    const data = await invoke(catalog, 'profile');
+    assert.deepEqual(data.related.map(a => a.artistId), [other]);
+    assert.equal(data.latest.kind, 'single_ep');
+    assert.deepEqual(data.appearances.map(a => a.albumId), ['MPREguest1']);
+    assert.equal(data.albums.results.length, 2);
+});
+
 test('shared discography identifiers preserve their filter, section boundaries and cursor scope', async () => {
     const calls = [];
     const discography = params => link('MPADdemo', 'ARTIST_DISCOGRAPHY', params);

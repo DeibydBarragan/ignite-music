@@ -1047,6 +1047,13 @@ components:
             canExpand: { type: boolean }
         albums: { $ref: '#/components/schemas/ReleasePreview' }
         singles: { $ref: '#/components/schemas/ReleasePreview' }
+        latest: { $ref: '#/components/schemas/Release' }
+        appearances:
+          type: array
+          items: { $ref: '#/components/schemas/Release' }
+        related:
+          type: array
+          items: { $ref: '#/components/schemas/Artist' }
     ReleasePreview:
       type: object
       required: [results, canExpand]
