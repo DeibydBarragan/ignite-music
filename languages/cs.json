@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Nic nehraje.",
+    "track": "Hraje {title}.",
+    "artist": "Interpret je {artist}.",
+    "remaining": "Zbývá {time}.",
+    "unknown": "Tento údaj není dostupný.",
+    "added": "Do fronty přidáno {count} skladeb na {time}."
+  },
   "social": {
     "vote": "Hlasovat pro přeskočení · {votes}/{required}",
     "LISTENER_REQUIRED": "Připoj se k hlasovému kanálu bota.",

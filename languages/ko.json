@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "재생 중인 곡이 없습니다.",
+    "track": "지금 재생 중인 곡은 {title}입니다.",
+    "artist": "아티스트는 {artist}입니다.",
+    "remaining": "{time} 남았습니다.",
+    "unknown": "정보가 없습니다.",
+    "added": "대기열에 {count}곡을 추가했습니다. 총 {time}입니다."
+  },
   "social": {
     "vote": "건너뛰기 투표 · {votes}/{required}",
     "LISTENER_REQUIRED": "봇의 음성 채널에 참여하세요.",

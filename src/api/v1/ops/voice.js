@@ -108,6 +108,7 @@ async function leaveVoice(music, { guildId }) {
         await queue.stop().catch(() => undefined);
     }
     music.state(guildId).disconnectReason = 'user_leave';
+    voiceReceiver.detach(guildId);
     music.distube.voices.leave(guildId);
     return {
         success: true,
@@ -116,6 +117,7 @@ async function leaveVoice(music, { guildId }) {
 }
 
 function register(ops) {
+    ops.register('voice.recognition', (_music, { guildId }) => ({ state: voiceReceiver.recognition(guildId) }));
     ops.register('voice.get', (music, payload) => getVoiceSettings(music, payload));
     ops.register('voice.update', (music, payload) => updateVoiceSettings(music, payload));
     ops.register('voice.reset', (music, payload) => resetVoiceSettings(music, payload));

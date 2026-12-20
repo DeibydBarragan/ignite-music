@@ -1,13 +1,9 @@
 'use strict';
 
-/**
- * Voice Command Dispatcher:
- * Connects the voice matcher to DisTube playback and controls,
- * and triggers auditory confirmation feedback.
- */
-
 const log = require('../core/logger').createLogger('voice-dispatcher');
 const { applyControl, setAutoplay } = require('../music/actions');
+const { songAnswer, sessionAnswer } = require('./song-info');
+const { enqueueSession } = require('./session');
 const { perform } = require('../music/social');
 const { matchVoiceCommand } = require('./matcher');
 const { sendTtsFeedback, resolveFeedbackMessage } = require('./tts-feedback');
@@ -44,7 +40,7 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
         const t = manager.translator(guildId);
         // If play/reproduce was invoked without arguments while paused, seamlessly resume
         if (commandId === 'play' && queue && (queue.paused || !queue.playing)) {
-            log.info({ guildId, userId }, 'Play invoked without argument while paused; resuming playback');
+            payload.onExecute?.();
             const result = await perform(manager, queue, userId, 'resume', () => applyControl(queue, t, 'resume', null, manager));
             const voiceChannelId = channelId || queue.voiceChannel?.id;
             if (voiceChannelId) {
@@ -68,7 +64,7 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
         return { executed: false, reason: 'missing_argument', commandId };
     }
 
-    log.info({ guildId, userId, commandId, query }, 'Executing voice command');
+    log.info({ guildId, userId, commandId }, 'Executing voice command');
 
     // 2. Resolve Discord guild and member
     const guild = manager.client.guilds.cache.get(guildId)
@@ -90,7 +86,24 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
     let feedbackParams = { query };
 
     try {
+        payload.onExecute?.();
         switch (commandId) {
+            case 'track':
+            case 'artist':
+            case 'remaining': {
+                const answer = songAnswer(commandId, queue, settings);
+                feedbackParams = { answer };
+                executionResult = { ok: true, answer };
+                break;
+            }
+            case 'radio':
+            case 'similar':
+            case 'dj': {
+                const result = await enqueueSession(manager, { guildId, channelId, member, commandId, query, isActive: payload.isActive });
+                feedbackParams = { answer: sessionAnswer(result, settings), ...result };
+                executionResult = { ok: true, ...result };
+                break;
+            }
             case 'play':
             case 'play_next':
             case 'enqueue': {
@@ -206,7 +219,7 @@ async function dispatchVoiceCommand(manager, payload, options = {}) {
                     commandId,
                     params: feedbackParams,
                 }, {
-                    enabled: commandId === 'hola_que_hace' || commandId === 'requester' ? true : settings?.tts_feedback_enabled,
+                    enabled: ['hola_que_hace', 'requester', 'track', 'artist', 'remaining'].includes(commandId) ? true : settings?.tts_feedback_enabled,
                     templates: settings?.tts_templates,
                     voice: ttsVoice,
                     rate: ttsRate,

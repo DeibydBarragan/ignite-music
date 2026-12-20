@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Es läuft kein Lied.",
+    "track": "Es läuft {title}.",
+    "artist": "Interpret ist {artist}.",
+    "remaining": "Noch {time}.",
+    "unknown": "Diese Angabe fehlt.",
+    "added": "Zur Warteschlange hinzugefügt, {count} Titel für {time}."
+  },
   "social": {
     "vote": "Für Überspringen stimmen · {votes}/{required}",
     "LISTENER_REQUIRED": "Tritt dem Sprachkanal des Bots bei.",

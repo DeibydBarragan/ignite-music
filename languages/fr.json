@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Aucun titre en cours.",
+    "track": "Le titre est {title}.",
+    "artist": "L’artiste est {artist}.",
+    "remaining": "Il reste {time}.",
+    "unknown": "Cette information est indisponible.",
+    "added": "J’ai ajouté {count} titres pour {time}."
+  },
   "social": {
     "vote": "Voter pour passer · {votes}/{required}",
     "LISTENER_REQUIRED": "Rejoins le salon vocal du bot.",

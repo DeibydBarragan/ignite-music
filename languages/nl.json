@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Er speelt geen muziek.",
+    "track": "Nu speelt {title}.",
+    "artist": "De artiest is {artist}.",
+    "remaining": "Nog {time}.",
+    "unknown": "Dat is onbekend.",
+    "added": "Ik heb {count} nummers voor {time} toegevoegd."
+  },
   "social": {
     "vote": "Stem om over te slaan · {votes}/{required}",
     "LISTENER_REQUIRED": "Ga naar het spraakkanaal van de bot.",

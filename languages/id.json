@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Tidak ada lagu yang diputar.",
+    "track": "Sekarang memutar {title}.",
+    "artist": "Artisnya {artist}.",
+    "remaining": "Tersisa {time}.",
+    "unknown": "Informasi tidak tersedia.",
+    "added": "Saya menambahkan {count} lagu untuk {time}."
+  },
   "social": {
     "vote": "Pilih untuk melewati · {votes}/{required}",
     "LISTENER_REQUIRED": "Masuk ke kanal suara bot.",

@@ -844,6 +844,25 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/VoiceSettings' }
         '400': { $ref: '#/components/responses/Problem' }
+  /api/v1/guilds/{guildId}/voice/recognition:
+    get:
+      tags: [player]
+      summary: Current receiver state, also emitted as voice.recognition on the guild event stream
+      parameters:
+        - $ref: '#/components/parameters/GuildId'
+      responses:
+        '200':
+          description: Recognition stage without audio, speaker identity or transcript
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state]
+                properties:
+                  state:
+                    type: string
+                    enum: [offline, waiting, listening, processing, executing, error]
+        '400': { $ref: '#/components/responses/Problem' }
   /api/v1/guilds/{guildId}/voice/reset:
     post:
       tags: [player]

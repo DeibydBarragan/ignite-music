@@ -67,6 +67,7 @@ test('OpenAPI covers the shared routes and the Node catalog', () => {
         'GET /api/v1/albums/{albumId}',
         'GET /api/v1/guilds/{guildId}/voice',
         'PUT /api/v1/guilds/{guildId}/voice',
+        'GET /api/v1/guilds/{guildId}/voice/recognition',
         'POST /api/v1/guilds/{guildId}/voice/reset',
         'GET /api/v1/guilds/{guildId}/voice/logs',
         'DELETE /api/v1/guilds/{guildId}/voice/logs',
@@ -75,7 +76,7 @@ test('OpenAPI covers the shared routes and the Node catalog', () => {
         'GET /api/v1/user/dev-mode',
         'POST /api/v1/user/dev-mode',
     ];
-    assert.equal(expected.length, 47);
+    assert.equal(expected.length, 48);
     assert.deepEqual([...documented].sort(), [...expected].sort());
 
     const typescriptRouter = read('test/api.test.js');

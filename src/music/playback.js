@@ -37,7 +37,7 @@ function requesterUserOf(member) {
  * song run in parallel, so the first song starts as early as possible.
  */
 async function play(manager, { voiceChannel, textChannel, member, query, position = 0, onQueued = null, skip = false,
-    devMode = false, albumPlaylist = null }) {
+    devMode = false, albumPlaylist = null, validateQueue = null }) {
     const guildId = voiceChannel.guild.id;
     const checkAlbumCapacity = capacity => {
         if (albumPlaylist && albumPlaylist.songs.length > capacity) {
@@ -103,6 +103,7 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
     // Adding to the queue is serialized per guild: two /play commands at the same moment
     // must not both create a queue (DisTube registers a new queue only after joining).
     return manager.withPlayLock(guildId, async () => {
+        validateQueue?.();
         const capacity = remaining(manager, guildId);
         checkAlbumCapacity(capacity);
         if (capacity <= 0) throw queueFull();

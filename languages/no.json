@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Ingen sang spilles.",
+    "track": "Nå spilles {title}.",
+    "artist": "Artisten er {artist}.",
+    "remaining": "Det er {time} igjen.",
+    "unknown": "Informasjonen mangler.",
+    "added": "Jeg la til {count} spor for {time}."
+  },
   "social": {
     "vote": "Stem for å hoppe over · {votes}/{required}",
     "LISTENER_REQUIRED": "Bli med i talekanalen til boten.",

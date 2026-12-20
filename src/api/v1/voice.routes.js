@@ -16,6 +16,12 @@ function register(router, { proxy }) {
         return sendOpResult(res, result);
     });
 
+    router.get('/guilds/:guildId/voice/recognition', snowflakeParams(), async (req, res) => {
+        const { guildId } = req.params;
+        res.set('Cache-Control', 'no-store');
+        return sendOpResult(res, await proxy.run(guildId, 'voice.recognition', { guildId }));
+    });
+
     router.put('/guilds/:guildId/voice', snowflakeParams(), validateBody(schemas.body.voiceUpdate), async (req, res) => {
         const { guildId } = req.params;
         const body = req.validated.body;

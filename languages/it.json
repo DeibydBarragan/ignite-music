@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Nessun brano in riproduzione.",
+    "track": "È in riproduzione {title}.",
+    "artist": "L’artista è {artist}.",
+    "remaining": "Mancano {time}.",
+    "unknown": "Dato non disponibile.",
+    "added": "Ho aggiunto {count} brani per {time}."
+  },
   "social": {
     "vote": "Vota per saltare · {votes}/{required}",
     "LISTENER_REQUIRED": "Entra nel canale vocale del bot.",

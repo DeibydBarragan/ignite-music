@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "当前没有播放歌曲。",
+    "track": "正在播放{title}。",
+    "artist": "歌手是{artist}。",
+    "remaining": "还剩{time}。",
+    "unknown": "暂无信息。",
+    "added": "已加入{count}首歌曲，共{time}。"
+  },
   "social": {
     "vote": "投票切歌 · {votes}/{required}",
     "LISTENER_REQUIRED": "请加入机器人的语音频道。",

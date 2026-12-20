@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Der spilles ingen musik.",
+    "track": "Nu spiller {title}.",
+    "artist": "Kunstneren er {artist}.",
+    "remaining": "Der er {time} tilbage.",
+    "unknown": "Det ved jeg ikke.",
+    "added": "Tilføjet til køen, {count} numre på {time}."
+  },
   "social": {
     "vote": "Stem for at springe over · {votes}/{required}",
     "LISTENER_REQUIRED": "Gå ind i bottens talekanal.",

@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Mikään kappale ei soi.",
+    "track": "Nyt soi {title}.",
+    "artist": "Esittäjä on {artist}.",
+    "remaining": "Jäljellä on {time}.",
+    "unknown": "Tietoa ei ole saatavilla.",
+    "added": "Lisäsin jonoon {count} kappaletta, kesto {time}."
+  },
   "social": {
     "vote": "Äänestä ohitusta · {votes}/{required}",
     "LISTENER_REQUIRED": "Liity botin puhekanavalle.",

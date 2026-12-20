@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Nothing is playing.",
+    "track": "Now playing {title}.",
+    "artist": "The artist is {artist}.",
+    "remaining": "Time left is {time}.",
+    "unknown": "That information is unavailable.",
+    "added": "I queued {count} tracks for {time}."
+  },
   "social": {
     "vote": "Vote to skip · {votes}/{required}",
     "LISTENER_REQUIRED": "Join the bot’s voice channel.",

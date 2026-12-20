@@ -1,11 +1,7 @@
 'use strict';
 
-/**
- * Voice Receiver Manager:
- * Manages per-guild Discord voice audio streams, applies Voice Activity Detection (VAD)
- * via AfterSilence, decodes and converts audio to WAV, and triggers Groq STT.
- */
-
+const { voiceSettingsStore } = require('./settings-store');
+const { createRecognition } = require('./recognition');
 const { EventEmitter } = require('node:events');
 const { EndBehaviorType } = require('@discordjs/voice');
 const config = require('../config');
@@ -22,7 +18,7 @@ const { voiceEventLogStore } = require('./event-log');
 class VoiceReceiverManager extends EventEmitter {
     constructor() {
         super();
-        /** @type {Map<string, { connection: object, speakingHandler: Function, activeUsers: Set<string> }>} */
+        /** @type {Map<string, { connection: object, speakingHandler: Function, activeUsers: Set<string>, recognition: ReturnType<typeof createRecognition> }>} */
         this.listeners = new Map();
         /** @type {Function|null} */
         this.commandHandler = null;
@@ -32,33 +28,20 @@ class VoiceReceiverManager extends EventEmitter {
         this.lastGroqAt = new Map();
     }
 
-    /**
-     * Stores the active Discord.js Client instance for bot/member discovery.
-     * @param {import('discord.js').Client} client
-     */
     setClient(client) {
         this.client = client;
     }
 
-    /**
-     * Registers a callback function to handle transcribed voice input.
-     * @param {Function} handler - Signature: async ({ guildId, userId, text, channelId, elapsedMs }) => void
-     */
     setCommandHandler(handler) {
         this.commandHandler = handler;
     }
 
-    /**
-     * Attaches audio receiver listeners to an active Discord VoiceConnection.
-     *
-     * @param {string} guildId - Target guild ID.
-     * @param {import('@discordjs/voice').VoiceConnection} connection - Active voice connection.
-     * @param {object} [options]
-     * @param {number} [options.silenceDurationMs] - Duration of silence to consider speech finished.
-     * @param {string} [options.language='es'] - Language code for STT.
-     * @param {string} [options.apiKey] - Optional custom Groq API key override.
-     * @param {import('discord.js').Client} [options.client] - Discord client instance.
-     */
+    recognition(guildId) {
+        const listener = this.listeners.get(guildId);
+        if (!listener || listener.connection.state?.status !== 'ready') return 'offline';
+        return listener.recognition.state;
+    }
+
     attach(guildId, connection, options = {}) {
         if (!config.voice.enabled && !options.enabled) {
             log.debug({ guildId }, 'Voice commands are disabled; skipping receiver attachment');
@@ -70,6 +53,7 @@ class VoiceReceiverManager extends EventEmitter {
             return;
         }
 
+        if (this.listeners.get(guildId)?.connection === connection) return;
         if (this.listeners.has(guildId)) {
             this.detach(guildId);
         }
@@ -81,20 +65,26 @@ class VoiceReceiverManager extends EventEmitter {
             });
         }
 
+        const recognition = createRecognition(guildId);
         const activeUsers = new Set();
         const silenceDurationMs = options.silenceDurationMs || config.voice.silenceDurationMs || 1000;
-        const language = options.language || 'es';
+        const active = userId => activeUsers.has(userId) && connection.state?.status === 'ready'
+            && voiceSettingsStore.cache.get(guildId)?.data.enabled !== false;
         const apiKey = options.apiKey || config.voice.groqApiKey;
         const client = options.client || this.client;
 
         const speakingHandler = async (userId) => {
             // Avoid capturing duplicate concurrent streams for the same user
-            if (activeUsers.has(userId)) return;
+            const cached = voiceSettingsStore.cache.get(guildId);
+            if (activeUsers.has(userId) || (cached?.expiresAt > Date.now() && !cached.data.enabled)) return;
 
             // Ignore this bot and other bots (see speaker-filter.js)
             if (!(await shouldListenTo({ client, guildId, userId, allowBotInput: options.allowBotInput }))) return;
 
+            if (this.listeners.get(guildId)?.activeUsers !== activeUsers || activeUsers.has(userId)) return;
             activeUsers.add(userId);
+            const session = recognition.begin();
+            let failed = false;
             log.info({ guildId, userId }, 'User speaking in voice channel; subscribing to audio stream');
 
             try {
@@ -107,7 +97,7 @@ class VoiceReceiverManager extends EventEmitter {
 
                 const wavBuffer = await opusStreamToWav(opusStream, {
                     minDurationMs: 650,
-                    maxDurationMs: 12000,
+                    maxDurationMs: 18000,
                 });
 
                 if (!wavBuffer) {
@@ -118,10 +108,14 @@ class VoiceReceiverManager extends EventEmitter {
                 log.info({ guildId, userId, byteLength: wavBuffer.length }, 'WAV audio captured from user');
 
                 // Stages 0-2: volume, wake-word gate and per-user cooldown (see admission.js)
+                const settings = await voiceSettingsStore.getGuildSettings(guildId);
+                if (!settings.enabled || !active(userId)) return;
+                const language = options.language || settings.language || 'es';
                 const { admitted, pcm16k, gate } = await admitAudio({
                     guildId, userId, wavBuffer, options, lastGroqAt: this.lastGroqAt,
                 });
-                if (!admitted) return;
+                if (!admitted || !active(userId)) return;
+                session.stage('processing');
 
                 // Audio Slicing: trim leading chatter before the wake word to accelerate Groq inference
                 let groqWav = wavBuffer;
@@ -146,6 +140,7 @@ class VoiceReceiverManager extends EventEmitter {
                 });
 
                 if (!text || isLikelyHallucination(text, groqSegments)) {
+                    failed = Boolean(gate?.passed);
                     log.info({ guildId, userId, text }, 'Empty or hallucinated transcription discarded');
                     if (text) {
                         voiceEventLogStore.record({
@@ -165,6 +160,7 @@ class VoiceReceiverManager extends EventEmitter {
                     return;
                 }
 
+                if (!active(userId)) return;
                 const channelId = connection.joinConfig?.channelId || null;
                 const payload = { guildId, userId, text, channelId, elapsedMs };
                 this.emit('transcription', payload);
@@ -172,13 +168,14 @@ class VoiceReceiverManager extends EventEmitter {
                 let cmdRes = null;
                 if (this.commandHandler) {
                     try {
-                        cmdRes = await this.commandHandler(payload);
+                        cmdRes = await this.commandHandler({ ...payload, isActive: () => active(userId), onExecute: () => session.stage('executing') });
                     } catch (err) {
                         log.error({ err, guildId, userId }, 'Error executing voice command handler');
                         cmdRes = { executed: false, reason: 'execution_error', error: err.message };
                     }
                 }
 
+                failed = Boolean(cmdRes && !cmdRes.executed && !['wake_word_missing', 'voice_disabled_for_guild'].includes(cmdRes.reason));
                 voiceEventLogStore.record({
                     guildId,
                     userId,
@@ -197,8 +194,10 @@ class VoiceReceiverManager extends EventEmitter {
                 });
             } catch (err) {
                 log.warn({ err: err.message, guildId, userId }, 'Failed to process voice stream');
+                failed = true;
                 this.emit('error', { guildId, userId, error: err });
             } finally {
+                session.finish(failed);
                 activeUsers.delete(userId);
             }
         };
@@ -208,16 +207,13 @@ class VoiceReceiverManager extends EventEmitter {
         this.listeners.set(guildId, {
             connection,
             speakingHandler,
+            recognition,
             activeUsers,
         });
 
         log.info({ guildId }, 'Voice receiver attached successfully');
     }
 
-    /**
-     * Detaches voice listening from a guild.
-     * @param {string} guildId
-     */
     detach(guildId) {
         const listener = this.listeners.get(guildId);
         if (!listener) return;
@@ -229,13 +225,11 @@ class VoiceReceiverManager extends EventEmitter {
             log.warn({ err, guildId }, 'Error removing speaking listener');
         }
 
+        listener.recognition.close();
         this.listeners.delete(guildId);
         log.debug({ guildId }, 'Voice receiver detached');
     }
 
-    /**
-     * Detaches all active voice receivers across all guilds.
-     */
     detachAll() {
         for (const guildId of this.listeners.keys()) {
             this.detach(guildId);

@@ -23,6 +23,12 @@ const DEFAULT_TTS_TEMPLATES = Object.freeze({
     autoplay_off: 'Autoplay desactivado',
     volume: 'Volumen ajustado al {query}',
     queue: 'Mostrando la lista',
+    track: '{answer}',
+    artist: '{answer}',
+    remaining: '{answer}',
+    similar: '{answer}',
+    radio: '{answer}',
+    dj: '{answer}',
     requester: '{answer}',
     hola_que_hace: 'Hola que hace',
 });

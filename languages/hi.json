@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "कोई गाना नहीं बज रहा है।",
+    "track": "अभी {title} बज रहा है।",
+    "artist": "कलाकार {artist} हैं।",
+    "remaining": "{time} बाकी है।",
+    "unknown": "यह जानकारी उपलब्ध नहीं है।",
+    "added": "कतार में {time} के लिए {count} गाने जोड़े।"
+  },
   "social": {
     "vote": "छोड़ने के लिए वोट दें · {votes}/{required}",
     "LISTENER_REQUIRED": "बॉट के वॉइस चैनल से जुड़ें।",

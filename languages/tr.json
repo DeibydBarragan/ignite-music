@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Şu anda şarkı çalmıyor.",
+    "track": "Şu anda {title} çalıyor.",
+    "artist": "Sanatçı {artist}.",
+    "remaining": "{time} kaldı.",
+    "unknown": "Bu bilgi mevcut değil.",
+    "added": "Sıraya {count} parça ekledim, toplam {time}."
+  },
   "social": {
     "vote": "Geçmek için oy ver · {votes}/{required}",
     "LISTENER_REQUIRED": "Botun ses kanalına katıl.",

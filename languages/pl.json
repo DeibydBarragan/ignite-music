@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Nic nie gra.",
+    "track": "Teraz gra {title}.",
+    "artist": "Wykonawca to {artist}.",
+    "remaining": "Pozostało {time}.",
+    "unknown": "Brak informacji.",
+    "added": "Dodano do kolejki {count} utworów na {time}."
+  },
   "social": {
     "vote": "Głosuj za pominięciem · {votes}/{required}",
     "LISTENER_REQUIRED": "Dołącz do kanału głosowego bota.",

@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "No hay ninguna canción sonando.",
+    "track": "Está sonando {title}.",
+    "artist": "El artista es {artist}.",
+    "remaining": "Quedan {time}.",
+    "unknown": "No tengo ese dato de esta canción.",
+    "added": "Añadí {count} temas a la cola, unos {time}."
+  },
   "social": {
     "vote": "Votar para saltar · {votes}/{required}",
     "LISTENER_REQUIRED": "Entra al canal de voz del bot.",

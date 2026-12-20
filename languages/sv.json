@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Ingen låt spelas.",
+    "track": "Nu spelas {title}.",
+    "artist": "Artisten är {artist}.",
+    "remaining": "Det är {time} kvar.",
+    "unknown": "Uppgiften saknas.",
+    "added": "Jag lade till {count} låtar för {time}."
+  },
   "social": {
     "vote": "Rösta för att hoppa över · {votes}/{required}",
     "LISTENER_REQUIRED": "Gå med i botens röstkanal.",

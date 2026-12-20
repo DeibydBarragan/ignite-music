@@ -112,6 +112,20 @@ async function startApi(opsHandler = null) {
     return { base, calls, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
+test('voice recognition exposes only the current stage through the authenticated guild proxy', async t => {
+    const operations = new Map();
+    require('../src/api/v1/ops/voice').register({ register: (name, fn) => operations.set(name, fn) });
+    const api = await startApi((op, payload) => operations.get(op)(null, payload));
+    t.after(api.close);
+    const url = api.base + '/api/v1/guilds/' + ids.guild + '/voice/recognition';
+    assert.equal((await fetch(url)).status, 401);
+    const response = await fetch(url, { headers: authHeaders });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.deepEqual(await response.json(), { state: 'offline' });
+    assert.deepEqual(api.calls, [{ op: 'voice.recognition', payload: { guildId: ids.guild } }]);
+});
+
 test('requireAuth fails closed and compares tokens without early length leaks', () => {
     const bare = runAuth({ headers: {} });
     assert.equal(bare.res.code, 401);

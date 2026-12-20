@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "Сейчас ничего не играет.",
+    "track": "Сейчас играет {title}.",
+    "artist": "Исполнитель — {artist}.",
+    "remaining": "Осталось {time}.",
+    "unknown": "Нет данных.",
+    "added": "Добавлено треков в очередь — {count}, всего {time}."
+  },
   "social": {
     "vote": "Голосовать за пропуск · {votes}/{required}",
     "LISTENER_REQUIRED": "Войдите в голосовой канал бота.",

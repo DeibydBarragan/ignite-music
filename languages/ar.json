@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "لا توجد أغنية قيد التشغيل.",
+    "track": "يتم تشغيل {title}.",
+    "artist": "الفنان هو {artist}.",
+    "remaining": "الوقت المتبقي {time}.",
+    "unknown": "المعلومة غير متوفرة.",
+    "added": "أضفت {count} إلى قائمة التشغيل، المدة {time}."
+  },
   "social": {
     "vote": "تصويت للتخطي · {votes}/{required}",
     "LISTENER_REQUIRED": "انضم إلى قناة البوت الصوتية.",

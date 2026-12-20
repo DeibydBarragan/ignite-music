@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "ไม่มีเพลงที่กำลังเล่น",
+    "track": "กำลังเล่น {title}",
+    "artist": "ศิลปินคือ {artist}",
+    "remaining": "เหลือเวลา {time}",
+    "unknown": "ไม่มีข้อมูลนี้",
+    "added": "เพิ่ม {count} เพลงในคิว รวม {time}"
+  },
   "social": {
     "vote": "โหวตข้ามเพลง · {votes}/{required}",
     "LISTENER_REQUIRED": "เข้าร่วมห้องเสียงของบอต",

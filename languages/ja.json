@@ -1,4 +1,12 @@
 {
+  "voiceInfo": {
+    "empty": "曲は再生されていません。",
+    "track": "再生中の曲は{title}です。",
+    "artist": "アーティストは{artist}です。",
+    "remaining": "残りは{time}です。",
+    "unknown": "情報がありません。",
+    "added": "キューに{count}曲追加しました。合計{time}です。"
+  },
   "social": {
     "vote": "スキップに投票 · {votes}/{required}",
     "LISTENER_REQUIRED": "ボットのボイスチャンネルに参加してください。",
