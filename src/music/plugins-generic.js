@@ -66,8 +66,8 @@ class GenericPlugin extends PlayableExtractorPlugin {
         return this.base.streamUrl(song);
     }
 
-    async prefetch(song) {
-        await this.base.streamInfo(song, { priority: 'low' });
+    async prefetch(song, signal = undefined) {
+        await this.base.streamInfo(song, { priority: 'low', signal });
     }
 
     getRelatedSongs() {

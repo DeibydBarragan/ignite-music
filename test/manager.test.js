@@ -96,12 +96,12 @@ test('prefetchNext warms the next song (direct and Spotify-style)', async () => 
     const { manager } = setup();
     const calls = [];
     const direct = makeSong(2, { plugin: { prefetch: async (s) => calls.push(`prefetch:${s.id}`) } });
-    const queue = fakeQueue([makeSong(1), direct]);
+    const queue = fakeQueue([makeSong(1, { duration: 40 }), direct]);
     manager.prefetchNext(queue);
     const info = makeSong(3, { playFromSource: false, plugin: { createSearchQuery: (s) => `${s.name} ${s.uploader.name}` } });
     manager.youtube.prefetchQuery = async (query, guildId) => calls.push(`query:${query}:${guildId}`);
-    manager.prefetchNext(fakeQueue([makeSong(1), info]));
-    const looping = fakeQueue([makeSong(1), direct]);
+    manager.prefetchNext(fakeQueue([makeSong(1, { duration: 40 }), info]));
+    const looping = fakeQueue([makeSong(1, { duration: 40 }), direct]);
     looping.repeatMode = RepeatMode.SONG;
     manager.prefetchNext(looping);
     await new Promise((r) => setImmediate(r));
@@ -321,6 +321,7 @@ test('premature song finish triggers auto-recovery with seek and preserves queue
     const { manager } = setup();
     const song = makeSong(1);
     song.duration = 200; // 3m20s track
+    song.stream.url = 'http://127.0.0.1/old';
     const channel = fakeChannel();
     const queue = fakeQueue([song], channel);
     queue.repeatMode = 0; // Off
@@ -333,6 +334,7 @@ test('premature song finish triggers auto-recovery with seek and preserves queue
     assert.equal(queue.repeatMode, 1, 'repeatMode temporarily set to SONG (1)');
     assert.equal(queue._beginTime, 33, 'seek target calculated with 2s overlap (35 - 2 = 33)');
     assert.equal(song._cutRetries, 1, 'retry counter incremented');
+    assert.equal(song.stream.url, undefined, 'a cut must not reuse the failed relay');
     assert.equal(song._originalRepeatMode, 0, 'original repeatMode preserved');
     assert.equal(channel.sent.length, 1, 'notice sent to text channel');
 

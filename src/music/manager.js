@@ -18,6 +18,7 @@ const panel = require('./panel');
 const playback = require('./playback');
 const presence = require('./presence');
 const sessionsRestore = require('./sessions-restore');
+const { stopWatch } = require('./playback-watch');
 const playHistory = require('./play-history');
 const { bindDisTubeEvents, resolveFfmpeg } = require('./events');
 const log = require('../core/logger').createLogger('music');
@@ -139,11 +140,6 @@ class MusicManager {
         this.publishSync(queue.id);
     }
 
-    /**
-     * Push the player snapshot to SSE subscribers of that guild. Lazy requires
-     * keep the API layer out of the module-load graph and make failures
-     * non-fatal: streaming is best-effort, the REST state remains canonical.
-     */
     publishSync(guildId) {
         if (this.shuttingDown) return;
         try {
@@ -176,7 +172,10 @@ class MusicManager {
     async shutdown() {
         await this.saveAllSessions().catch((error) => log.warn('Could not save sessions on shutdown:', error.message));
         this.shuttingDown = true;
-        for (const queue of this.distube.queues?.collection?.values() || []) playHistory.end(queue, 'shutdown');
+        for (const queue of this.distube.queues?.collection?.values() || []) {
+            stopWatch(queue);
+            playHistory.end(queue, 'shutdown');
+        }
         clearInterval(this.saveTimer);
         await this.sessions.drain();
         for (const state of this.guilds.values()) {

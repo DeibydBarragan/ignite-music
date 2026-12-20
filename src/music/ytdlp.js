@@ -92,7 +92,7 @@ function cleanError(stderr) {
 /**
  * Run yt-dlp and parse the JSON it prints. stdout and stderr are kept apart so warnings
  * never corrupt the JSON. queueTimeoutMs bounds the wait for a free slot, and signal
- * lets callers abort before a process is spawned.
+ * lets callers cancel queued and running extractions.
  */
 async function runJson(target, extraArgs = [], {
     proxy = null,
@@ -116,7 +116,7 @@ async function runJson(target, extraArgs = [], {
             let stdout = '';
             let stderr = '';
             let settled = false;
-            const child = spawn(binary, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+            const child = spawn(binary, args, { signal: signal || undefined, killSignal: 'SIGKILL', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
 
             const finish = (error, value) => {
                 if (settled) return;

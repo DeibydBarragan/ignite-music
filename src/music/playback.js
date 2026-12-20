@@ -5,10 +5,11 @@
  * enqueue under the per-guild play lock with single capacity check and metadata tagging.
  */
 
-const { DisTubeError, Playlist, RepeatMode, isNsfwChannel } = require('distube');
+const { DisTubeError, Playlist, isNsfwChannel } = require('distube');
 const config = require('../config');
 const { assertSupportedUrl } = require('../core/youtube-guards');
 const log = require('../core/logger').createLogger('playback');
+const { prefetchNext } = require('./prefetch');
 const presence = require('./presence');
 
 function remaining(manager, guildId) {
@@ -160,22 +161,6 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
         if (current) outcome.position = current.songs.indexOf(first);
         return outcome;
     });
-}
-
-/**
- * Resolve the next song's stream in the background so it starts without delay.
- */
-function prefetchNext(manager, queue) {
-    if (queue.repeatMode === RepeatMode.SONG) return;
-    const next = queue.songs[1];
-    if (!next) return;
-    let task = null;
-    if (next.stream.playFromSource) {
-        if (!next.stream.url && typeof next.plugin?.prefetch === 'function') task = next.plugin.prefetch(next);
-    } else if (!next.stream.song && typeof next.plugin?.createSearchQuery === 'function') {
-        task = manager.youtube.prefetchQuery(next.plugin.createSearchQuery(next), queue.id);
-    }
-    task?.catch((error) => log.debug(`Prefetch failed for ${next.name}: ${error.message}`));
 }
 
 module.exports = { play, prefetchNext, remaining, queueFull };

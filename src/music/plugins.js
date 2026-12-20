@@ -2,6 +2,7 @@
 
 const { ExtractorPlugin, Playlist, Song, DisTubeError } = /** @type {any} */ (require('distube'));
 const config = require('../config');
+const { mediaInfo } = require('./media-cache');
 const ytdlp = require('./ytdlp');
 const { getRelay } = require('./relay');
 const { TTLCache } = require('../core/cache');
@@ -137,13 +138,13 @@ class YouTubePlugin extends ExtractorPlugin {
         return song;
     }
 
-    searchInfo(query, guildId, { priority = 'high' } = {}) {
+    searchInfo(query, guildId, { priority = 'high', signal = undefined } = {}) {
         const proxy = ytdlp.proxyFor(guildId);
-        return this.searches.wrap(`${proxy || 'direct'}|${query.toLowerCase()}`, async () => {
-            const result = await this.run(`ytsearch1:${query}`, ['-f', AUDIO_FORMAT], { proxy, priority });
+        return mediaInfo(this.searches, `${proxy || 'direct'}|${query.toLowerCase()}`, async () => {
+            const result = await this.run(`ytsearch1:${query}`, ['-f', AUDIO_FORMAT], { proxy, priority, signal });
             const info = result?.entries ? result.entries.find(Boolean) : result;
             return info?.id ? info : null;
-        });
+        }, signal);
     }
 
     /**
@@ -192,12 +193,12 @@ class YouTubePlugin extends ExtractorPlugin {
         return this.base.streamUrl(song);
     }
 
-    async prefetch(song) {
-        await this.base.streamInfo(song, { priority: 'low' });
+    async prefetch(song, signal = undefined) {
+        await this.base.streamInfo(song, { priority: 'low', signal });
     }
 
-    async prefetchQuery(query, guildId) {
-        const info = await this.searchInfo(query, guildId, { priority: 'low' });
+    async prefetchQuery(query, guildId, signal = undefined) {
+        const info = await this.searchInfo(query, guildId, { priority: 'low', signal });
         if (info) this.base.rememberInfo(guildId, watchUrl(info.id), info);
     }
 

@@ -36,20 +36,23 @@ async function handleFavorite(interaction, song) {
                 : Promise.resolve({ data: null, error: null }),
         ]);
 
+        if (bySong.error || byUrl.error) throw bySong.error || byUrl.error;
         const existing = bySong.data || byUrl.data;
 
         if (existing) {
-            await supabase
+            const { error } = await supabase
                 .from('user_favorites')
                 .delete()
                 .eq('id', existing.id);
+            if (error) throw error;
+            interaction.client?.music?.smart?.record(interaction.guildId, song, userId, 'favorites', -1);
 
             return interaction.reply(views.notice(
                 `💔 **${song.name}** se ha eliminado de tus favoritos.`,
                 { ephemeral: true }
             ));
         } else {
-            await supabase
+            const { error } = await supabase
                 .from('user_favorites')
                 .insert({
                     user_id: userId,
@@ -61,6 +64,8 @@ async function handleFavorite(interaction, song) {
                     duration: song.duration || 0,
                     source: song.source || 'youtube',
                 });
+            if (error) throw error;
+            interaction.client?.music?.smart?.record(interaction.guildId, song, userId, 'favorites', 1);
 
             return interaction.reply(views.notice(
                 `⭐ ¡**${song.name}** guardada en tus favoritos!\nYa está en tu catálogo web para escucharla cuando quieras.`,

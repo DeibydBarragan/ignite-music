@@ -1,6 +1,8 @@
 'use strict';
 
 const { PcmLeveler } = require('./pcm-leveler');
+const { trimIntro } = require('./intro-trimmer');
+const settings = new WeakMap();
 const installed = new WeakSet();
 
 // DisTubeStream.spawn() pipes FFmpeg to .stream. Its original transformer is
@@ -26,17 +28,20 @@ function levelStream(stream) {
     return true;
 }
 
-function installPlaybackLeveling(queue) {
+function installPlaybackLeveling(queue, normalize = true, intro = undefined) {
     const voice = queue?.voice;
     if (!voice || typeof voice.play !== 'function') return false;
+    settings.set(voice, { queue, normalize, intro });
     if (installed.has(voice)) return true;
     const play = voice.play;
     voice.play = function (stream) {
-        levelStream(stream);
+        const current = settings.get(this);
+        if (current.normalize) levelStream(stream);
+        trimIntro(stream, current.queue.songs?.[0], current.intro);
         return play.call(this, stream);
     };
     installed.add(voice);
     return true;
 }
 
-module.exports = { levelStream, installPlaybackLeveling };
+module.exports = { levelStream, installPlaybackLeveling, isLeveled: stream => installed.has(stream) };

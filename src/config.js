@@ -77,6 +77,12 @@ const config = {
         defaultVolume: int('DEFAULT_VOLUME', 100, { min: 1, max: 100 }),
         playbackLeveling: bool('PLAYBACK_LEVELING', bool('EXPERIMENTAL_PLAYBACK_LEVELING', true)),
         maxVolume: 100,
+        introTrim: Object.freeze({
+            enabled: bool('EXPERIMENTAL_SKIP_INTRO', false),
+            minSeconds: int('INTRO_MIN_SECONDS', 2, { min: 1, max: 10 }),
+            maxSeconds: int('INTRO_MAX_SECONDS', 10, { min: 1, max: 10 }),
+            protect: bool('INTRO_PROTECT_SOFT', true),
+        }),
         maxQueueSize: int('MAX_QUEUE_SIZE', 500, { min: 1 }),
         maxPlaylistSize: int('MAX_PLAYLIST_SIZE', 200, { min: 1 }),
         leaveOnEmptyMs: int('LEAVE_ON_EMPTY', 60, { min: 0 }) * 1000,

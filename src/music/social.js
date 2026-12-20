@@ -143,6 +143,7 @@ class Social {
         const id = queue.id;
         if (this.music.getQueue(id) !== queue) throw this.error(id, 'STALE', 409);
         await this.guard(queue, userId, action, value);
+        let voted;
         if (action === 'skip') {
             const round = this.round(queue);
             if (roundId && round.id !== roundId) throw this.error(id, 'STALE', 409);
@@ -161,10 +162,12 @@ class Social {
                     const message = this.music.translator(id)('social.vote', { votes: round.votes.size, required: before.required });
                     return { ok: true, pendingVote: true, message };
                 }
+                voted = round.song;
             }
         }
         const result = await run();
         if (result?.ok || result?.success) {
+            if (voted) this.music.smart?.record(id, voted, userId, 'votes', 1);
             await this.record(id, userId, action, value);
         }
         return result;

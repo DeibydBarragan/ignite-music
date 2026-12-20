@@ -5,6 +5,7 @@ const { Events: DisTubeEvents } = require('distube');
 const config = require('../config');
 const views = require('../ui/views');
 const history = require('./play-history');
+const { startWatch, stopWatch, invalidate } = require('./playback-watch');
 const panel = require('./panel');
 const presence = require('./presence');
 const { installPlaybackLeveling } = require('./playback-leveling');
@@ -31,39 +32,8 @@ function resolveFfmpeg() {
 function bindDisTubeEvents(manager) {
     const d = manager.distube;
     require('./desktop-diagnostics').bind(manager, DisTubeEvents);
-    // DisTube's normal FINISH_SONG path resolves related tracks, but its
-    // playback-error path stops an empty queue without consulting autoplay.
-    // Keep one related track ready so an extractor/stream timeout can recover
-    // without depending on an async lookup inside DisTube's synchronous error
-    // event handler.
-    const autoplayPrefetch = new Map();
-    const prefetchAutoplay = (queue, song = queue?.songs?.[0]) => {
-        if (!queue || !song) return;
-        autoplayPrefetch.delete(queue.id);
-        void (async () => {
-            const seen = new Set([
-                ...queue.songs.map((item) => String(item.id)),
-                ...(queue.previousSongs || []).map((item) => String(item.id)),
-                String(song.id),
-            ]);
-            const sources = [song, song.stream?.song].filter((source, index, all) => source && all.indexOf(source) === index);
-            let related = [];
-            for (const source of sources) {
-                if (typeof source.plugin?.getRelatedSongs !== 'function') continue;
-                try {
-                    related = await source.plugin.getRelatedSongs(source);
-                } catch (error) {
-                    log.debug(`[${queue.id}] Autoplay prefetch failed for ${song.name}: ${error.message}`);
-                }
-                related = (related || []).filter((candidate) => candidate?.id && !seen.has(String(candidate.id)));
-                if (related.length) break;
-            }
-            if (related.length && queue.autoplay && manager.getQueue(queue.id) === queue && !queue.stopped) {
-                autoplayPrefetch.set(queue.id, { currentId: String(song.id), candidate: related[0] });
-            }
-        })();
-    };
-    manager.prefetchAutoplay = (queue) => prefetchAutoplay(queue);
+    const smart = manager.smart = require('./smart-autoplay').createAutoplay(manager);
+    manager.prefetchAutoplay = smart.prefetch;
     voiceReceiver.setCommandHandler((payload) => dispatchVoiceCommand(manager, payload));
     voiceReceiver.setClient(manager.client);
     voiceReceiver.on('error', (err) => log.warn({ err }, 'Voice receiver error'));
@@ -113,7 +83,8 @@ function bindDisTubeEvents(manager) {
 
     d.on(DisTubeEvents.INIT_QUEUE, (queue) => {
         queue.volume = config.bot.defaultVolume;
-        if (config.bot.playbackLeveling && !installPlaybackLeveling(queue)) {
+        if ((config.bot.playbackLeveling || config.bot.introTrim.enabled) &&
+            !installPlaybackLeveling(queue, config.bot.playbackLeveling, config.bot.introTrim)) {
             log.error(`[${queue.id}] Could not install playback leveling`);
         }
         presence.clearLeave(manager.state(queue.id));
@@ -136,9 +107,10 @@ function bindDisTubeEvents(manager) {
         presence.clearLeave(manager.state(queue.id));
         manager.sendPanel(queue);
         panel.startRefresh(manager, queue);
+        startWatch(manager, queue, song);
         manager.prefetchNext(queue);
-        autoplayPrefetch.delete(queue.id);
-        if (queue.autoplay && song) prefetchAutoplay(queue, song);
+        smart.clear(queue);
+        if (queue.autoplay && song && queue.songs.length === 1) void smart.prefetch(queue);
         history.start(queue, song);
         if (!manager.shuttingDown) manager.sessions.save(queue).catch((error) => log.warn(`Could not save session ${queue.id}: ${error.message}`));
         manager.publishSync(queue.id);
@@ -148,13 +120,17 @@ function bindDisTubeEvents(manager) {
 
     d.on(DisTubeEvents.FINISH_SONG, (queue, song) => {
         if (!song || !queue || queue.stopped) return;
+        stopWatch(queue);
         const playedSeconds = Math.floor(queue.currentTime || 0);
         const totalSeconds = Number(song.duration) || 0;
-        const wasPremature = totalSeconds > 30 && playedSeconds >= 5 && playedSeconds < (totalSeconds - 12);
+        const hadSource = playedSeconds >= 5 || Boolean(queue.voice?.stream?.audioResource);
+        const wasPremature = !manager.shuttingDown && !song.isLive && totalSeconds > 30 &&
+            hadSource && playedSeconds < (totalSeconds - 12);
         const retryCount = song._cutRetries || 0;
         manager.diagnostics?.finish(queue, song, wasPremature, wasPremature && retryCount < 1);
 
         if (wasPremature && retryCount < 1) {
+            invalidate(song, true);
             song._cutRetries = retryCount + 1;
             const seekTarget = Math.max(0, playedSeconds - 2);
             log.warn(`[${queue.id}] "${song.name}" finished prematurely at ${playedSeconds}s of ${totalSeconds}s. Auto-recovering with seek to ${seekTarget}s...`);
@@ -170,7 +146,11 @@ function bindDisTubeEvents(manager) {
                 const msg = isEs ? `⚠️ La reproducción de **${song.name}** se interrumpió a los ${playedSeconds}s. Reanudando automáticamente...` : `⚠️ Playback of **${song.name}** was interrupted at ${playedSeconds}s. Resuming automatically...`;
                 queue.textChannel.send(views.notice(msg, { ephemeral: false })).catch(() => undefined);
             }
-        } else history.end(queue, wasPremature ? 'interrupted' : 'finished', song);
+        } else {
+            if (wasPremature && queue.repeatMode === 1) queue.repeatMode = 0; // Prevent a broken track looping forever.
+            if (!wasPremature) delete song._cutRetries;
+            history.end(queue, wasPremature ? 'interrupted' : 'finished', song);
+        }
     });
 
     const onQueueChange = (queue) => manager.changed(queue);
@@ -191,6 +171,8 @@ function bindDisTubeEvents(manager) {
     });
 
     d.on(DisTubeEvents.DELETE_QUEUE, (queue) => {
+        stopWatch(queue);
+        smart.clear(queue);
         history.end(queue, manager.shuttingDown ? 'shutdown' : 'stop');
         voiceReceiver.detach(queue.id);
         const state = manager.state(queue.id);
@@ -208,18 +190,25 @@ function bindDisTubeEvents(manager) {
     });
 
     d.on(DisTubeEvents.ERROR, (error, queue, song) => {
-        if (queue && song) history.end(queue, 'error', song);
+        if (queue && song) {
+            stopWatch(queue);
+            if (song._originalRepeatMode !== undefined) {
+                queue.repeatMode = song._originalRepeatMode;
+                delete song._originalRepeatMode;
+                queue._beginTime = 0;
+            }
+            history.end(queue, 'error', song);
+        }
         // DisTube emits ERROR before deciding whether to stop an empty queue.
         // Add a prefetched candidate synchronously so its own handler continues
         // playback on the same voice queue instead of removing it.
-        const prefetched = queue && autoplayPrefetch.get(queue.id);
-        if (queue && song && prefetched?.currentId === String(song.id)
-            && queue.autoplay && !queue.stopped && queue.songs.length === 0) {
-            autoplayPrefetch.delete(queue.id);
+        const candidate = queue && song && smart.fallback(queue, song);
+        if (candidate && !manager.shuttingDown && queue.autoplay && !queue.stopped && queue.songs.length === 0) {
+            smart.clear(queue);
             try {
-                prefetched.candidate.autoplay = true;
-                queue.addToQueue(prefetched.candidate);
-                log.info(`[${queue.id}] Recovered playback error with prefetched autoplay track "${prefetched.candidate.name}"`);
+                candidate.autoplay = true;
+                queue.addToQueue(candidate);
+                log.info(`[${queue.id}] Recovered playback error with prefetched autoplay track "${candidate.name}"`);
             } catch (prefetchError) {
                 log.warn(`[${queue.id}] Could not enqueue prefetched autoplay track: ${prefetchError.message}`);
             }

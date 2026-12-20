@@ -1,6 +1,6 @@
 'use strict';
 
-const { PcmLeveler } = require('./pcm-leveler');
+const { isLeveled } = require('./playback-leveling');
 
 function provider(source) {
     const text = String(source || '').toLowerCase();
@@ -86,7 +86,7 @@ function createProbe(send, now = Date.now) {
             done();
             const started = now();
             send({
-                ...measurements, leveling: stream.stream instanceof PcmLeveler,
+                ...measurements, leveling: isLeveled(stream),
                 firstMs: timing && !timing.queued ? started - timing.requestedAt : null,
                 gapMs: ended == null ? null : started - ended,
             });

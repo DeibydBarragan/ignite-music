@@ -1,6 +1,7 @@
 'use strict';
 
 const { DisTubeError } = /** @type {any} */ (require('distube'));
+const { mediaInfo, expiring } = require('./media-cache');
 const ytdlp = require('./ytdlp');
 const { TTLCache } = require('../core/cache');
 const { RELATED_MIN_SECONDS, RELATED_MAX_SECONDS } = require('./innertube');
@@ -184,19 +185,19 @@ class YtDlpBase {
     }
 
     rememberInfo(guildId, pageUrl, info) {
-        if (info?.url && info.format_id && !info.entries) this.infos.set(this.infoKey(guildId, pageUrl), info, streamTtl(info.url));
+        if (info?.url && info.format_id && !info.entries && !expiring(info)) this.infos.set(this.infoKey(guildId, pageUrl), info, streamTtl(info.url));
     }
 
-    async streamInfo(song, { priority = 'high' } = {}) {
+    async streamInfo(song, { priority = 'high', signal = undefined } = {}) {
         if (!song?.url) throw new DisTubeError('INVALID_SONG', 'Cannot get a stream without a song URL.');
         const guildId = guildIdOf(song);
         const key = this.infoKey(guildId, song.url);
-        const info = await this.infos.wrap(key, async () => {
-            const result = await this.run(song.url, ['--no-playlist', '-f', AUDIO_FORMAT], { proxy: ytdlp.proxyFor(guildId), priority });
+        const info = await mediaInfo(this.infos, key, async () => {
+            const result = await this.run(song.url, ['--no-playlist', '-f', AUDIO_FORMAT], { proxy: ytdlp.proxyFor(guildId), priority, signal });
             if (!result?.url) throw new DisTubeError('NO_STREAM_URL', song.name || song.url);
             return result;
-        });
-        this.infos.set(key, info, streamTtl(info.url));
+        }, signal);
+        if (info && !expiring(info) && this.infos.get(key) === info) this.infos.set(key, info, streamTtl(info.url));
         return info;
     }
 
@@ -204,16 +205,22 @@ class YtDlpBase {
         const guildId = guildIdOf(song);
         const key = this.infoKey(guildId, song.url);
         const proxy = ytdlp.proxyFor(guildId);
+        const cached = this.infos.get(key);
         const info = await this.streamInfo(song);
         try {
             return await relayStream(this.relay, { info, proxy });
         } catch (error) {
             // A prefetched media URL can expire or be rejected before yt-dlp
             // produces its first byte. Do not keep replaying that cached URL.
-            this.infos.delete(key);
-            if (!/No audio received within|no audio within|source returned no audio/i.test(error.message)) throw error;
+            if (this.infos.get(key) === info) this.infos.delete(key);
+            const rejected = cached === info && /\b(?:403|410)\b|url expired/i.test(error.message);
+            if (!rejected && !/No audio received within|no audio within|source returned no audio/i.test(error.message)) throw error;
             const fresh = await this.streamInfo(song);
-            return relayStream(this.relay, { info: fresh, proxy });
+            try { return await relayStream(this.relay, { info: fresh, proxy }); }
+            catch (retryError) {
+                if (this.infos.get(key) === fresh) this.infos.delete(key);
+                throw retryError;
+            }
         }
     }
 }
