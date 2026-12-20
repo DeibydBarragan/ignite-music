@@ -17,6 +17,7 @@ function registerApiOps(music) {
     queueOps.register(music.apiOps);
     discoveryOps.register(music.apiOps);
     voiceOps.register(music.apiOps);
+    music.apiOps.register('stats', require('../stats.routes').statistics);
     music.apiOps.register('social.admin', (m, { guildId, userId, settings }) => m.social.administration(guildId, userId, settings));
     music.apiOps.register('social.balance', (m, { guildId, userId, undo }) =>
         m.withPlayLock(guildId, async () => {

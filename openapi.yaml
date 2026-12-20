@@ -161,6 +161,100 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/guilds/{guildId}/stats:
+    parameters:
+      - $ref: '#/components/parameters/GuildId'
+      - name: X-Ignite-Verified-Discord
+        in: header
+        required: true
+        schema: { type: string, pattern: '^\d{17,20}$' }
+    get:
+      summary: Guild member statistics, own requests or private opted-in presence
+      parameters:
+        - { name: scope, in: query, required: true, schema: { type: string, enum: [guild, requests, presence] } }
+        - { name: period, in: query, required: true, schema: { type: string, pattern: '^(all|20\d\d(-(0[1-9]|1[0-2]))?)$' } }
+        - { name: tz, in: query, required: true, schema: { type: string, example: America/Bogota } }
+      responses:
+        '200':
+          description: Aggregates only. Hours are local, heat starts on Monday. Times are measured milliseconds. Genres are title hints.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled: { type: boolean }
+                  source: { type: string, enum: [history, local, private] }
+                  truncated: { type: boolean }
+                  totals: &statsTotals
+                    type: object
+                    properties:
+                      plays: { type: integer }
+                      measured: { type: integer }
+                      ms: { type: integer }
+                      legacy: { type: integer }
+                      artists: { type: integer }
+                      tracks: { type: integer }
+                  previous:
+                    oneOf:
+                      - type: "null"
+                      - allOf:
+                          - *statsTotals
+                          - properties: { period: { type: string } }
+                  tracks: &ranking
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        image: { type: [string, "null"] }
+                        plays: { type: integer }
+                  users: *ranking
+                  artists: *ranking
+                  genres: *ranking
+                  classified: { type: integer }
+                  hours: &hours { type: array, items: { type: integer }, minItems: 24, maxItems: 24 }
+                  heat: { type: array, items: *hours, minItems: 7, maxItems: 7 }
+                  peak: { type: [integer, "null"] }
+                  timeline:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date: { type: string }
+                        artist: { type: [string, "null"] }
+                        plays: { type: integer }
+                  records:
+                    type: object
+                    properties:
+                      streak: { type: integer }
+                      busiest:
+                        type: [object, "null"]
+                        properties: { date: { type: string }, plays: { type: integer } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Opt in to private timing in this guild or disable and erase all private history
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: &consent
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties: { enabled: { type: boolean } }
+      responses:
+        '200':
+          description: New consent state
+          content:
+            application/json:
+              schema: *consent
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /api/v1/guilds/{guildId}/admin:
     parameters:
       - $ref: '#/components/parameters/GuildId'

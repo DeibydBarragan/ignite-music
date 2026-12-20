@@ -40,6 +40,28 @@ test('guild admin requires verified identity, validates the entire policy and fo
     assert.ok(api.calls.every(c => c.payload.userId === ids.user));
 });
 
+test('statistics are private, scoped to the verified actor and validate period and timezone', async t => {
+    const api = await startApi();
+    t.after(api.close);
+    const url = api.base + '/api/v1/guilds/' + ids.guild + '/stats';
+    const headers = { ...playHeaders, 'x-ignite-verified-discord': ids.user };
+    const read = url + '?scope=requests&period=2026-01&tz=UTC';
+    assert.equal((await fetch(read, { headers: playHeaders })).status, 403);
+    for (const path of [read + '&userId=x', read.replace('UTC', 'bad'), read.replace('-01', '-13')]) {
+        assert.equal((await fetch(path, { headers })).status, 400);
+    }
+    const get = await fetch(read, { headers });
+    assert.equal(get.status, 200);
+    assert.match(get.headers.get('cache-control'), /no-store/);
+    const put = { method: 'PUT', headers, body: '{"enabled":false}' };
+    assert.equal((await fetch(url, { ...put, headers: { ...headers, 'x-user-discord-id': '12345678901234567' } })).status, 403);
+    assert.equal((await fetch(url, put)).status, 200);
+    assert.deepEqual(api.calls.map(c => c.payload), [
+        { guildId: ids.guild, userId: ids.user, scope: 'requests', period: '2026-01', tz: 'UTC' },
+        { guildId: ids.guild, userId: ids.user, enabled: false },
+    ]);
+});
+
 function fakeRes() {
     return {
         code: null,

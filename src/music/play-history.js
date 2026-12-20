@@ -7,7 +7,7 @@ const { isDevMode } = require('../core/dev-mode');
 const log = require('../core/logger').createLogger('play-history');
 
 // Discord AudioResource counts emitted media in ms, excluding pause time and
-// seek offsets. Never store who was present, or assume that the requester heard it.
+// seek offsets. Public history never identifies listeners. Private timing requires consent.
 function audience(queue) {
     const channel = queue.voiceChannel || queue.voice?.channel;
     const states = channel?.guild?.voiceStates?.cache;
@@ -30,6 +30,12 @@ function sample(play) {
     const delta = Math.max(0, now - play.last);
     play.last = now;
     play.emitted += delta;
+    if (delta && play.listeners) {
+        for (const [token, key] of play.listeners) {
+            const ms = (play.timing.get(token)?.ms || 0) + delta;
+            play.timing.set(token, { key, ms });
+        }
+    }
     if (play.present) play.attended += delta;
     if (delta && play.present === null) play.unknown = true;
 }
@@ -43,13 +49,16 @@ function snapshot(play) {
     };
 }
 
-function createTracker(save = history.recordPlay) {
+function createTracker(save = history.recordPlay, listening) {
     const active = new WeakMap();
     const pending = new Set();
 
     function persist(queue, play, reason) {
         const data = { ...snapshot(play), end_reason: reason, ended_at: reason ? new Date().toISOString() : null };
-        const job = play.saving.then(() => save(queue.id, play.song, data))
+        const job = Promise.all([
+            play.saving.then(() => save(queue.id, play.song, data)),
+            reason && play.listening?.finish(play),
+        ])
             .catch(err => log.debug('History write failed: ' + err.message));
         play.saving = job;
         pending.add(job);
@@ -75,7 +84,9 @@ function createTracker(save = history.recordPlay) {
         restored.delete(song);
         const player = queue.voice?.audioPlayer;
         const resource = player?.state?.resource ?? queue.voice?.stream?.audioResource;
+        const service = listening || (queue.voiceChannel || queue.voice?.channel)?.guild?.client?.music?.listening;
         const play = {
+            listening: service, listeners: service?.eligible(queue), timing: new Map(),
             id: resume?.id ?? randomUUID(), started: resume?.played_at ?? new Date().toISOString(),
             emitted: resume?.emitted_ms ?? 0, attended: resume?.audience_ms ?? 0,
             present: audience(queue), unknown: !!resume && resume.audience_ms == null,
@@ -100,6 +111,7 @@ function createTracker(save = history.recordPlay) {
         if (!play) return;
         sample(play);
         play.present = audience(queue);
+        play.listeners = play.listening?.eligible(queue);
     }
 
     function checkpoint(queue) {

@@ -33,6 +33,8 @@ function createClient() {
     client.commandIds = new Map();
     client.music = new MusicManager(client);
     const { JsonStore } = require('./core/store');
+    const { Listening } = require('./music/listening');
+    client.music.listening = new Listening(new JsonStore(require('node:path').join(config.dataDir, 'listening')));
     const { Social } = require('./music/social');
     client.music.social = new Social(client.music, new JsonStore(require('node:path').join(config.dataDir, 'social')));
     // Every shard can serve REST operations for the guilds it owns.
@@ -74,6 +76,7 @@ function createClient() {
                 client.apiServer.closeAllConnections?.();
             }
             await client.music.social.store.drain();
+            await client.music.listening.store.drain();
             await client.music.shutdown().catch((error) => log.error('Music shutdown failed:', error));
             try {
                 require('./voice/csv-exporter').voiceCsvExporter.flushAll();
@@ -126,6 +129,7 @@ async function start() {
     });
 
     await client.music.social.store.initialize();
+    await client.music.listening.store.initialize();
     await client.login(config.discord.token);
     return client;
 }
