@@ -8,6 +8,7 @@
  */
 
 const fs = require('fs');
+const { randomUUID } = require('node:crypto');
 const path = require('path');
 const config = require('../config');
 const log = require('../core/logger').createLogger('voice-csv');
@@ -93,8 +94,8 @@ class VoiceCsvExporter {
         try {
             fs.mkdirSync(this.dir, { recursive: true });
             const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-            const file = path.join(this.dir, `${guildId}-${stamp}.csv`);
-            fs.writeFileSync(file, buildCsv(entries), 'utf8');
+            const file = path.join(this.dir, `${guildId}-${stamp}-${randomUUID()}.csv`);
+            fs.writeFileSync(file, buildCsv(entries), { encoding: 'utf8', flag: 'wx' });
             log.info({ guildId, count: entries.length, file }, 'Lote de logs de voz volcado a CSV');
             return file;
         } catch (err) {

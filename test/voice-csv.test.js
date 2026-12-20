@@ -26,7 +26,8 @@ test('csv: buildCsv genera cabecera y una fila por entrada', () => {
     assert.match(lines[1], /^1,/);
 });
 
-test('csv: el exporter vuelca un archivo cada 50 registros', () => {
+test('csv: el exporter conserva ambos lotes de 50 registros en el mismo milisegundo', (t) => {
+    t.mock.method(Date.prototype, 'toISOString', () => '2026-01-01T00:00:00.000Z');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-csv-'));
     try {
         const exporter = new VoiceCsvExporter({ dir, batchSize: 50 });
@@ -48,6 +49,7 @@ test('csv: el exporter vuelca un archivo cada 50 registros', () => {
 
         // Los siguientes 50 generan un segundo archivo
         for (let i = 50; i < 100; i++) exporter.add({ guildId: 'g1', id: `e${i}` });
+        assert.match(fs.readFileSync(file, 'utf8'), /^e0,/m);
         assert.equal(fs.readdirSync(dir).filter((f) => f.endsWith('.csv')).length, 2);
 
         // Otro guild lleva su propio lote independiente
