@@ -30,6 +30,7 @@ function resolveFfmpeg() {
  */
 function bindDisTubeEvents(manager) {
     const d = manager.distube;
+    require('./desktop-diagnostics').bind(manager, DisTubeEvents);
     // DisTube's normal FINISH_SONG path resolves related tracks, but its
     // playback-error path stops an empty queue without consulting autoplay.
     // Keep one related track ready so an extractor/stream timeout can recover
@@ -151,6 +152,7 @@ function bindDisTubeEvents(manager) {
         const totalSeconds = Number(song.duration) || 0;
         const wasPremature = totalSeconds > 30 && playedSeconds >= 5 && playedSeconds < (totalSeconds - 12);
         const retryCount = song._cutRetries || 0;
+        manager.diagnostics?.finish(queue, song, wasPremature, wasPremature && retryCount < 1);
 
         if (wasPremature && retryCount < 1) {
             song._cutRetries = retryCount + 1;

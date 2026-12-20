@@ -65,6 +65,8 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
     try {
         resolved = albumPlaylist || await manager.distube.handler.resolve(query, { member, metadata });
     } catch (error) {
+        const { publish, provider } = require('./desktop-diagnostics');
+        publish(manager.client, { type: 'failure', source: provider(query) });
         if (joining && !(await joining) && !manager.getQueue(guildId)) presence.scheduleLeave(manager, guildId);
         throw error;
     }
@@ -120,7 +122,7 @@ async function play(manager, { voiceChannel, textChannel, member, query, positio
         }
 
         const first = resolved instanceof Playlist ? resolved.songs[0] : resolved;
-        first.timing = { requestedAt, resolvedAt };
+        first.timing = { requestedAt, resolvedAt, queued: !started && !skip };
         const outcome = {
             resolved,
             truncated,

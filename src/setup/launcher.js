@@ -86,6 +86,7 @@ async function main() {
 
     manager.on('shardCreate', (shard) => {
         log.info(`Launching shard ${shard.id}`);
+        shard.on('message', message => require('../music/desktop-diagnostics').forward(message, shard.id));
         shard.on('death', (/** @type {any} */ child) => log.warn(`Shard ${shard.id} exited (code ${child.exitCode ?? 'unknown'})${manager.respawn ? ', restarting' : ''}`));
         shard.on('error', (error) => log.error(`Shard ${shard.id} error:`, error));
     });
