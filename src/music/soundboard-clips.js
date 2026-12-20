@@ -126,7 +126,8 @@ async function prepare(videoId) {
     try { return await task; } finally { inFlight.delete(videoId); }
 }
 
-async function preview({ videoId, startSeconds, endSeconds }) {
+async function preview({ videoId, startSeconds, endSeconds, effect }) {
+    const filter = require('./clip-effects').clipFilter(effect);
     if (active >= 2) throw new Error('Hay demasiadas vistas previas en curso.');
     active += 1;
     let tempDir;
@@ -143,8 +144,8 @@ async function preview({ videoId, startSeconds, endSeconds }) {
         tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ignite-clip-'));
         const output = path.join(tempDir, 'clip.mp3');
         await run(ffmpegPath(), [
-            '-y', '-ss', String(start), '-i', source, '-t', String(end - start),
-            '-vn', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:a', 'libmp3lame', '-b:a', '128k', output,
+            '-y', '-ss', String(start), '-t', String(end - start), '-i', source, '-t', '30',
+            '-vn', '-af', filter, '-ar', '48000', '-c:a', 'libmp3lame', '-b:a', '128k', output,
         ], 30000);
         const audio = await fs.readFile(output);
         if (audio.length > 5 * 1024 * 1024) throw new Error('El clip supera 5 MB.');

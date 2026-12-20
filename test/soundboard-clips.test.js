@@ -7,6 +7,29 @@ const { spawnSync } = require('node:child_process');
 require('./helpers');
 const { renderWaveform, waveform } = require('../src/music/soundboard-clips');
 const config = require('../src/config');
+const { clipFilter } = require('../src/music/clip-effects');
+
+test('only named clip effects can be supplied, including for offline preview', async () => {
+    const { preview } = require('../src/music/soundboard-clips');
+    assert.equal(clipFilter(), 'loudnorm=I=-16:TP=-1.5:LRA=11');
+    for (const effect of ['constructor', 'volume=42', ['echo'], {}, null]) {
+        await assert.rejects(preview({ effect }), /Efecto/);
+    }
+});
+
+test('each FFmpeg preset renders audio from the same synthetic clip', t => {
+    const ffmpeg = config.ffmpegPath || require('ffmpeg-static') || 'ffmpeg';
+    if (spawnSync(ffmpeg, ['-version'], { windowsHide: true }).error?.code === 'ENOENT') return t.skip('FFmpeg unavailable');
+    const sizes = {};
+    for (const name of ['original', 'echo', 'reverb', 'distortion', 'slow', 'fast', 'low', 'high', 'bass', 'phone', 'robot']) {
+        const result = spawnSync(ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1',
+            '-af', clipFilter(name), '-ar', '48000', '-f', 's16le', 'pipe:1'], { windowsHide: true });
+        assert.equal(result.status, 0, name + ': ' + result.stderr);
+        assert.ok(result.stdout.some(byte => byte !== 0));
+        sizes[name] = result.stdout.length;
+    }
+    assert.ok(sizes.slow > sizes.original && sizes.fast < sizes.original);
+});
 
 test('invalid or ambiguous waveform ranges fail before fetching audio', async () => {
     for (const [startSeconds, endSeconds] of [['', 5], [['0'], 10], [0, 61], [2, 2], [-1, 5], [1, Infinity]]) {

@@ -39,6 +39,7 @@ function register(router) {
         try {
             const audio = await clips.preview(req.body || {});
             res.setHeader('Content-Type', 'audio/mpeg');
+            res.setHeader('X-Ignite-Clip-Effect', req.body?.effect ?? 'original');
             res.setHeader('Cache-Control', 'no-store');
             res.send(audio);
         } catch {

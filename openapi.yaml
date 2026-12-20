@@ -506,9 +506,17 @@ paths:
                 videoId: { type: string, pattern: '^[A-Za-z0-9_-]{11}$' }
                 startSeconds: { type: number, minimum: 0 }
                 endSeconds: { type: number }
+                effect:
+                  type: string
+                  default: original
+                  enum: [original, echo, reverb, distortion, slow, fast, low, high, bass, phone, robot]
       responses:
         '200':
-          description: Temporary MP3 audio
+          description: Temporary MP3 audio, capped at 30 seconds after processing
+          headers:
+            X-Ignite-Clip-Effect:
+              description: Applied audio preset
+              schema: { type: string }
           content:
             audio/mpeg:
               schema: { type: string, format: binary }
