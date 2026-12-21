@@ -33,7 +33,7 @@ test('desktop observes PCM and first player state without consuming audio, inclu
         stream.stream.destroy();
     }
     play();
-    assert.deepEqual(sent[0], { type: 'playing', source: 'youtube', leveling: true, recovered: false,
+    assert.deepEqual(sent[0], { type: 'playing', source: 'youtube', leveling: false, recovered: false,
         resolveMs: 80, firstMs: 234, gapMs: null, ffmpegMs: 22, peak: -6, rms: -6, silent: false });
     delete song.timing;
     probe.finish(queue, song, true, true);

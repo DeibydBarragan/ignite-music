@@ -80,7 +80,7 @@ async function capture(label, token) {
 
 async function main() {
     if (!config.discord.token || !config.discord.clientId || !config.discord.guildId) throw new Error('Official bot config is incomplete');
-    if (!['quiet', 'normal', 'loud', 'leading_silence', 'youtube', 'music_violin', 'music_piano'].includes(caseName)) throw new Error('Unsupported BENCH_CASE');
+    if (!['quiet', 'normal', 'loud', 'leading_silence', 'track_contrast', 'youtube', 'music_violin', 'music_piano'].includes(caseName)) throw new Error('Unsupported BENCH_CASE');
     if (!Number.isInteger(repetition) || repetition < 1 || repetition > 100) throw new Error('Invalid repetition');
     let token = process.env.VOLUME_CAPTURE_BOT_TOKEN;
     if (!token && tokensFile) {

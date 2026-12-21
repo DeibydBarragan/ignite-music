@@ -54,16 +54,17 @@ test('intro excludes live sources, unknown duration, disabled options and seeks'
 test('intro works with and without leveling and keeps manual volume and source position', async () => {
     const voice = { play: input => input };
     for (const enabled of [true, false]) {
-        installPlaybackLeveling({ voice, songs: [{ duration: 60 }] }, enabled, options);
+        installPlaybackLeveling({ voice, songs: [{ duration: 3 }] }, enabled, options);
         const volume = Object.assign(new PassThrough(), { vol: 1 });
         const stream = voice.play({ stream: volume, seekTime: 0 });
-        assert.equal(isLeveled(stream), enabled);
+        assert.equal(isLeveled(stream), false);
         stream.stream.vol = 0.25;
         assert.equal(volume.vol, 0.25);
         const result = buffer(volume);
         stream.stream.end(pcm(300));
         assert.equal((await result).length, 8 * 1920);
         assert.equal(stream.seekTime, 2.92);
+        assert.equal(isLeveled(stream), enabled);
     }
 });
 

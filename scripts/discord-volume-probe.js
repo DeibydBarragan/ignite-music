@@ -18,7 +18,7 @@ const { StreamRelay } = require('../src/music/relay');
 const { YouTubePlugin } = require('../src/music/plugins');
 
 const ffmpeg = config.ffmpegPath || require('ffmpeg-static') || 'ffmpeg';
-const { levelStream } = require('../src/music/playback-leveling');
+const { levelStream, isLeveled } = require('../src/music/playback-leveling');
 const { trimIntro } = require('../src/music/intro-trimmer');
 const useCandidate = process.env.BENCH_CANDIDATE === '1';
 const useRelay = process.env.BENCH_RELAY === '1';
@@ -66,6 +66,12 @@ function ff(args) {
 
 async function makeWav(dir, item) {
     const file = path.join(dir, `${item.name}.wav`);
+    if (item.name === 'track_contrast') {
+        // Three two-second sections. 10x amplitude in the middle = +20 dB.
+        const source = "aevalsrc=0.05*(1+9*between(t\\,2\\,4))*sin(2*PI*997*t):s=48000:d=6";
+        await ff(['-f', 'lavfi', '-i', source, '-c:a', 'pcm_s16le', file]);
+        return file;
+    }
     const filter = [`volume=${10 ** (item.peak / 20) / 0.125}`];
     if (item.silence) filter.push(`adelay=${item.silence * 1000}|${item.silence * 1000}`);
     await ff(['-f', 'lavfi', '-i', 'sine=frequency=997:sample_rate=48000:duration=4', '-af', filter.join(','), '-c:a', 'pcm_s16le', file]);
@@ -131,7 +137,7 @@ async function playOne(player, url, name) {
         const cpu = process.cpuUsage(cpuStart);
         const nodeCpuMs = (cpu.user + cpu.system) / 1000;
         const sent = outgoing ? await measureOutgoing(packets) : undefined;
-        return { name, sent, removedSeconds: stream.seekTime, startedEpochMs, firstPcmMs, firstFrameMs, playingMs, playbackDurationMs: idleMs - playingMs, opusPackets, maxFrameGapMs, ffmpegCpuMs, nodeCpuMs, nodeRssMb: process.memoryUsage().rss / 1024 / 1024, errors };
+        return { name, sent, levelingApplied: isLeveled(stream), removedSeconds: stream.seekTime, startedEpochMs, firstPcmMs, firstFrameMs, playingMs, playbackDurationMs: idleMs - playingMs, opusPackets, maxFrameGapMs, ffmpegCpuMs, nodeCpuMs, nodeRssMb: process.memoryUsage().rss / 1024 / 1024, errors };
     } finally {
         player.off('stateChange', onState);
         stream.kill();
@@ -139,6 +145,7 @@ async function playOne(player, url, name) {
 }
 
 async function main() {
+    if (selectedCase === 'track_contrast') cases.push({ name: selectedCase });
     if (!config.discord.token || !config.discord.guildId) throw new Error('DISCORD_TOKEN and GUILD_ID are required');
     const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ignite-discord-volume-'));
     const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });

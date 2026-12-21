@@ -18,9 +18,15 @@ function tone(amplitude, seconds = 2) {
     }
     return Buffer.from(samples.buffer);
 }
-const processChunks = chunks => buffer(Readable.from(chunks).pipe(new PcmLeveler()));
+async function processChunks(chunks) {
+    const volume = Object.assign(new PassThrough(), { vol: 1 });
+    const stream = { stream: volume };
+    assert.ok(levelStream(stream));
+    Readable.from(chunks).pipe(stream.stream);
+    return buffer(volume);
+}
 
-test('stereo leveler converges independently of the source, with linked channels', async () => {
+test('whole-track gain targets the same integrated loudness, with linked channels', async () => {
     for (const amplitude of [800, 5000, 30000]) {
         const output = await processChunks([tone(amplitude)]);
         let power = 0;
@@ -77,7 +83,7 @@ test('a queue installs one leveler per track before manual volume, including reu
         const item = { stream: original };
         assert.equal(voice.play(item), item);
         assert.equal(levelStream(item), false);
-        assert.ok(item.stream instanceof PcmLeveler);
+        assert.notEqual(item.stream, original);
         item.stream.vol = vol;
         assert.equal(original.vol, vol);
         const result = buffer(original);
@@ -94,7 +100,7 @@ test('queue initialization honors the default and opt-out without overriding the
         const { PcmLeveler } = require('./src/music/pcm-leveler');
         const distube = new EventEmitter();
         bindDisTubeEvents({ distube, client: {}, state: () => ({}) });
-        const queue = { voice: { play: item => item.stream instanceof PcmLeveler } };
+        const queue = { voice: { play: item => { const active = item.stream instanceof PcmLeveler; item.stream.destroy(); return active; } }, songs:[{isLive:true}] };
         distube.emit('initQueue', queue);
         const active = queue.voice.play({ stream: Object.assign(new PassThrough(), { vol: 1 }) });
         require('node:assert/strict').equal(queue.volume, 41);

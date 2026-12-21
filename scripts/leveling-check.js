@@ -2,10 +2,10 @@
 
 // Offline 48 kHz stereo, with optional Discord-style Opus round trip.
 const { spawnSync } = require('node:child_process');
-const { Readable } = require('node:stream');
+const { Readable, PassThrough } = require('node:stream');
 const { performance } = require('node:perf_hooks');
 const prism = require('prism-media');
-const { PcmLeveler } = require('../src/music/pcm-leveler');
+const { levelStream } = require('../src/music/playback-leveling');
 const ffmpeg = process.env.FFMPEG_PATH || require('ffmpeg-static');
 const pcm = ['-f', 's16le', '-ar', '48000', '-ac', '2'];
 const cases = {
@@ -37,7 +37,11 @@ function measure(input) {
 async function processPcm(input, opus) {
     const chunks = [];
     for (let offset = 0; offset < input.length; offset += 16384) chunks.push(input.subarray(offset, offset + 16384));
-    let source = Readable.from(chunks).pipe(new PcmLeveler());
+    const volume = Object.assign(new PassThrough(), { vol: 1 });
+    const stream = { stream: volume };
+    levelStream(stream);
+    Readable.from(chunks).pipe(stream.stream);
+    let source = volume;
     if (opus) {
         const settings = { rate: 48000, channels: 2, frameSize: 960 };
         source = source.pipe(new prism.opus.Encoder(settings)).pipe(new prism.opus.Decoder(settings));
